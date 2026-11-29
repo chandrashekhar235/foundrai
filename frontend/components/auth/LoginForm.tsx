@@ -30,7 +30,7 @@ const { login } = useAuth();
     try {
       setLoading(true);
 
-      const response = await api.post("/auth/login", {
+    const response = await api.post("/api/auth/login", {
   email: form.email,
   password: form.password,
 });
@@ -207,9 +207,9 @@ router.push("/");
         throw new Error("Google authentication failed");
       }
 
-      const res = await api.post("/auth/google", {
-        credential: credentialResponse.credential,
-      });
+     const res = await api.post("/api/auth/google", {
+  credential: credentialResponse.credential,
+});
 
       login(res.data.user, res.data.token);
 
