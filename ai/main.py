@@ -1,7 +1,48 @@
 import sys
 import json
 
+from fastapi import FastAPI, HTTPException
+
 from services.analyzer import StartupAnalyzer
+
+
+# Vercel Python runtime requires a top-level application object.
+app = FastAPI(
+    title="FoundrAI AI Engine",
+    description="AI-powered startup analysis service",
+    version="1.0.0",
+)
+
+
+def run_analysis(startup: dict):
+    """Shared startup analysis logic."""
+
+    analyzer = StartupAnalyzer()
+    result = analyzer.analyze(startup)
+
+    return result
+
+
+@app.get("/")
+def health_check():
+    return {
+        "success": True,
+        "message": "FoundrAI AI Engine is running"
+    }
+
+
+@app.post("/analyze")
+def analyze_endpoint(startup: dict):
+
+    try:
+        result = run_analysis(startup)
+        return result
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
 
 def main():
