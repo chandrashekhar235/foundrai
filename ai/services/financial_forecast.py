@@ -1,4 +1,3 @@
-
 import csv
 import math
 from pathlib import Path
@@ -22,7 +21,7 @@ class FinancialForecast:
                 "monthly_fixed_cost_inr_assumption": 80000,
                 "monthly_variable_cost_per_customer_inr_assumption": 60,
                 "warning": "Illustrative MVP assumptions. "
-                           "Not verified financial data."
+                        "Not verified financial data."
             },
 
             "Early traction": {
@@ -31,7 +30,7 @@ class FinancialForecast:
                 "monthly_fixed_cost_inr_assumption": 150000,
                 "monthly_variable_cost_per_customer_inr_assumption": 100,
                 "warning": "Illustrative early traction assumptions. "
-                           "Not verified financial data."
+                        "Not verified financial data."
             }
         }
 
@@ -47,42 +46,32 @@ class FinancialForecast:
     def get_assumptions(self, industry, stage):
 
         industry_key = industry.strip().lower()
+        stage_key = stage.strip().lower()
 
-        csv_industry = self.industry_aliases.get(
+        # Convert frontend industry name to CSV industry name
+        csv_industry_name = self.industry_aliases.get(
             industry_key,
-            industry.strip()
-        )
+            industry
+        ).strip().lower()
 
-        # First try existing CSV data.
-        if self.data_path.exists():
+        with self.data_path.open(
+            "r",
+            encoding="utf-8-sig",
+            newline=""
+        ) as file:
 
-            with self.data_path.open(
-                "r", encoding="utf-8-sig", newline=""
-            ) as file:
+            rows = csv.DictReader(file)
 
-                rows = csv.DictReader(file)
+            for row in rows:
 
-                for row in rows:
+                csv_industry = row["industry"].strip().lower()
+                csv_stage = row["stage"].strip().lower()
 
-                    if (
-                        row["industry"].strip().lower()
-                        == csv_industry.lower()
-                        and row["stage"].strip().lower()
-                        == stage.strip().lower()
-                    ):
-                        return {
-                            **row,
-                            "source_type": "csv"
-                        }
-
-        # If no CSV match, use illustrative fallback assumptions.
-        fallback = self.demo_assumptions.get(stage)
-
-        if fallback:
-            return {
-                **fallback,
-                "source_type": "illustrative_fallback"
-            }
+                if (
+                    csv_industry == csv_industry_name
+                    and csv_stage == stage_key
+                ):
+                    return row
 
         return None
 
