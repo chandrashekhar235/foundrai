@@ -39,6 +39,13 @@ login(response.data.user, response.data.token);
 
 router.push("/");
     } catch (error: any) {
+      console.error("Login Error:", {
+        status: error.response?.status,
+        url: error.config?.url,
+        baseURL: error.config?.baseURL,
+        data: error.response?.data,
+        message: error.message,
+      });
       alert(
         error.response?.data?.message || "Login Failed"
       );

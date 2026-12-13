@@ -51,7 +51,7 @@ export default function SignupForm() {
     try {
       setLoading(true);
 
-  const response = await api.post("/auth/signup", {
+  const response = await api.post("/api/auth/signup", {
   name: form.name,
   email: form.email,
   password: form.password,
@@ -283,7 +283,7 @@ router.push("/");
           <GoogleLogin
             onSuccess={async (credentialResponse) => {
               try {
-                const res = await api.post("/auth/google", {
+                const res = await api.post("/api/auth/google", {
                   credential: credentialResponse.credential,
                 });
 

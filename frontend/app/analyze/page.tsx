@@ -1009,7 +1009,7 @@ export default function AnalyzePage() {
 
               {/* Recommendations */}
 
-              <Panel
+         { /*    <Panel
                 title="Recommended Next Steps"
                 eyebrow="Action plan"
               >
@@ -1072,6 +1072,7 @@ export default function AnalyzePage() {
                   </p>
                 )}
               </Panel>
+              */}
 
               {/* MVP roadmap */}
 
@@ -1088,41 +1089,7 @@ export default function AnalyzePage() {
                 <MvpRoadmap records={planning?.mvp_roadmap_templates} />
               </Panel>
 
-              {/* Customer personas */}
-
-              <Panel
-                title="Customer Persona Hypotheses"
-                eyebrow="Who to interview"
-              >
-                <RecordCards
-                  records={planning?.customer_personas}
-                  emptyText="No customer persona records were returned."
-                />
-
-                {planning?.data_notes?.customer_personas && (
-                  <p className="mt-4 text-xs text-zinc-500">
-                    {planning.data_notes.customer_personas}
-                  </p>
-                )}
-              </Panel>
-
-              {/* Launch strategy */}
-
-              <Panel
-                title="Launch Strategy Ideas"
-                eyebrow="Go-to-market planning"
-              >
-                <RecordCards
-                  records={planning?.launch_strategy_templates}
-                  emptyText="No launch strategy templates were returned."
-                />
-
-                {planning?.data_notes?.launch_strategies && (
-                  <p className="mt-4 text-xs text-zinc-500">
-                    {planning.data_notes.launch_strategies}
-                  </p>
-                )}
-              </Panel>
+             =
 
               {/* Financial assumptions */}
 

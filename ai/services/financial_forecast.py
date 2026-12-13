@@ -13,32 +13,95 @@ class FinancialForecast:
             / "financial_forecast_assumptions.csv"
         )
 
-    def get_assumptions(self, industry, stage):
-        with self.data_path.open(
-            "r", encoding="utf-8-sig", newline=""
-        ) as file:
-            rows = csv.DictReader(file)
+        # Temporary demo assumptions.
+        # These are illustrative, NOT verified industry benchmarks.
+        self.demo_assumptions = {
+            "MVP": {
+                "monthly_customers_assumption": 200,
+                "average_monthly_revenue_per_customer_inr_assumption": 299,
+                "monthly_fixed_cost_inr_assumption": 80000,
+                "monthly_variable_cost_per_customer_inr_assumption": 60,
+                "warning": "Illustrative MVP assumptions. "
+                           "Not verified financial data."
+            },
 
-            for row in rows:
-                if (
-                    row["industry"].lower() == industry.lower()
-                    and row["stage"].lower() == stage.lower()
-                ):
-                    return row
+            "Early traction": {
+                "monthly_customers_assumption": 1000,
+                "average_monthly_revenue_per_customer_inr_assumption": 499,
+                "monthly_fixed_cost_inr_assumption": 150000,
+                "monthly_variable_cost_per_customer_inr_assumption": 100,
+                "warning": "Illustrative early traction assumptions. "
+                           "Not verified financial data."
+            }
+        }
+
+        # Map frontend industry names to CSV industry names.
+        self.industry_aliases = {
+            "healthcare": "HealthTech",
+            "education": "EdTech",
+            "fintech": "FinTech",
+            "ecommerce": "RetailTech",
+            "saas": "SaaS"
+        }
+
+    def get_assumptions(self, industry, stage):
+
+        industry_key = industry.strip().lower()
+
+        csv_industry = self.industry_aliases.get(
+            industry_key,
+            industry.strip()
+        )
+
+        # First try existing CSV data.
+        if self.data_path.exists():
+
+            with self.data_path.open(
+                "r", encoding="utf-8-sig", newline=""
+            ) as file:
+
+                rows = csv.DictReader(file)
+
+                for row in rows:
+
+                    if (
+                        row["industry"].strip().lower()
+                        == csv_industry.lower()
+                        and row["stage"].strip().lower()
+                        == stage.strip().lower()
+                    ):
+                        return {
+                            **row,
+                            "source_type": "csv"
+                        }
+
+        # If no CSV match, use illustrative fallback assumptions.
+        fallback = self.demo_assumptions.get(stage)
+
+        if fallback:
+            return {
+                **fallback,
+                "source_type": "illustrative_fallback"
+            }
 
         return None
 
     def compare_stages(self, industry):
+
         stages = ["MVP", "Early traction"]
         results = []
 
         for stage in stages:
+
             result = self.calculate(industry, stage)
 
             if result["success"]:
                 results.append({
                     "stage": stage,
-                    **result["metrics"]
+                    **result["metrics"],
+                    "assumptions": result["assumptions"],
+                    "source_type": result["source_type"],
+                    "warning": result["warning"]
                 })
 
         return {
@@ -46,12 +109,14 @@ class FinancialForecast:
             "currency": "INR",
             "scenarios": results,
             "data_note": (
-                "Illustrative assumptions, not validated "
-                "financial projections."
+                "CSV-backed or illustrative assumptions. "
+                "Illustrative projections are not verified "
+                "financial forecasts."
             )
         }
 
     def calculate(self, industry, stage):
+
         row = self.get_assumptions(industry, stage)
 
         if not row:
@@ -60,11 +125,15 @@ class FinancialForecast:
                 "error": "No financial assumptions found."
             }
 
-        # Read financial assumptions
-        customers = int(row["monthly_customers_assumption"])
+        # Read financial assumptions.
+        customers = int(
+            row["monthly_customers_assumption"]
+        )
 
         revenue_per_customer = float(
-            row["average_monthly_revenue_per_customer_inr_assumption"]
+            row[
+                "average_monthly_revenue_per_customer_inr_assumption"
+            ]
         )
 
         fixed_cost = float(
@@ -72,10 +141,12 @@ class FinancialForecast:
         )
 
         variable_cost = float(
-            row["monthly_variable_cost_per_customer_inr_assumption"]
+            row[
+                "monthly_variable_cost_per_customer_inr_assumption"
+            ]
         )
 
-        # Calculate revenue and costs
+        # Calculate revenue and costs.
         revenue = customers * revenue_per_customer
 
         total_variable_cost = customers * variable_cost
@@ -84,23 +155,24 @@ class FinancialForecast:
 
         profit = revenue - total_cost
 
-        # Calculate contribution per customer
+        # Contribution per customer.
         contribution_per_customer = (
             revenue_per_customer - variable_cost
         )
 
-        # Calculate break-even customers
+        # Break-even calculation.
         break_even_customers = (
             fixed_cost / contribution_per_customer
             if contribution_per_customer > 0
             else None
         )
 
-        # Return financial analysis
         return {
             "success": True,
             "industry": industry,
             "stage": stage,
+
+            "source_type": row["source_type"],
 
             "assumptions": {
                 "monthly_customers": customers,
