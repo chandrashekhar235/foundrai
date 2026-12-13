@@ -21,7 +21,7 @@ class FinancialForecast:
                 "monthly_fixed_cost_inr_assumption": 80000,
                 "monthly_variable_cost_per_customer_inr_assumption": 60,
                 "warning": "Illustrative MVP assumptions. "
-                        "Not verified financial data."
+                           "Not verified financial data."
             },
 
             "Early traction": {
@@ -30,7 +30,7 @@ class FinancialForecast:
                 "monthly_fixed_cost_inr_assumption": 150000,
                 "monthly_variable_cost_per_customer_inr_assumption": 100,
                 "warning": "Illustrative early traction assumptions. "
-                        "Not verified financial data."
+                           "Not verified financial data."
             }
         }
 
@@ -54,24 +54,44 @@ class FinancialForecast:
             industry
         ).strip().lower()
 
-        with self.data_path.open(
-            "r",
-            encoding="utf-8-sig",
-            newline=""
-        ) as file:
+        # First try existing CSV data.
+        if self.data_path.exists():
 
-            rows = csv.DictReader(file)
+            with self.data_path.open(
+                "r",
+                encoding="utf-8-sig",
+                newline=""
+            ) as file:
 
-            for row in rows:
+                rows = csv.DictReader(file)
 
-                csv_industry = row["industry"].strip().lower()
-                csv_stage = row["stage"].strip().lower()
+                for row in rows:
 
-                if (
-                    csv_industry == csv_industry_name
-                    and csv_stage == stage_key
-                ):
-                    return row
+                    csv_industry = row["industry"].strip().lower()
+                    csv_stage = row["stage"].strip().lower()
+
+                    if (
+                        csv_industry == csv_industry_name
+                        and csv_stage == stage_key
+                    ):
+                        return {
+                            **row,
+                            "source_type": "csv"
+                        }
+
+        # If no CSV match, use illustrative fallback assumptions.
+        # Match stage case-insensitively against demo_assumptions keys.
+        fallback = None
+        for demo_stage, demo_data in self.demo_assumptions.items():
+            if demo_stage.strip().lower() == stage_key:
+                fallback = demo_data
+                break
+
+        if fallback:
+            return {
+                **fallback,
+                "source_type": "illustrative_fallback"
+            }
 
         return None
 
