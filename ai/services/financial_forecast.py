@@ -54,7 +54,7 @@ class FinancialForecast:
             industry
         ).strip().lower()
 
-        # First try existing CSV data.
+        # First try existing CSV data
         if self.data_path.exists():
 
             with self.data_path.open(
@@ -79,10 +79,11 @@ class FinancialForecast:
                             "source_type": "csv"
                         }
 
-        # If no CSV match, use illustrative fallback assumptions.
-        # Match stage case-insensitively against demo_assumptions keys.
+        # If no CSV match, use illustrative fallback assumptions
         fallback = None
+
         for demo_stage, demo_data in self.demo_assumptions.items():
+
             if demo_stage.strip().lower() == stage_key:
                 fallback = demo_data
                 break
