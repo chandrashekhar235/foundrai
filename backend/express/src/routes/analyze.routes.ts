@@ -22,7 +22,7 @@ router.post("/", (req, res) => {
      * Your virtual environment is:
      * foundrAi/.venv/
      */
-   const pythonPath = "/Users/sahil/Documents/foundrAi/.venv/bin/python";
+   const pythonPath = process.env.PYTHON_PATH || "/Users/sahil/Documents/foundrAi/.venv/bin/python";
     /*
      * __dirname points to:
      *

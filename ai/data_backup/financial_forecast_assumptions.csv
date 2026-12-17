@@ -1,0 +1,25 @@
+industry,stage,monthly_customers_assumption,average_monthly_revenue_per_customer_inr_assumption,monthly_fixed_cost_inr_assumption,monthly_variable_cost_per_customer_inr_assumption,monthly_revenue_formula,monthly_cost_formula,warning
+AgriTech,MVP,80,700,90000,180,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+AgriTech,Early traction,400,1500,220000,400,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+EdTech,MVP,1200,250,110000,60,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+EdTech,Early traction,6000,450,350000,90,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+HealthTech,MVP,150,900,150000,250,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+HealthTech,Early traction,700,1800,400000,450,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+FinTech,MVP,300,300,180000,90,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+FinTech,Early traction,2000,700,550000,180,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+ClimateTech,MVP,40,1800,130000,500,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+ClimateTech,Early traction,180,4500,350000,1100,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+RetailTech,MVP,250,400,100000,160,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+RetailTech,Early traction,1500,850,300000,300,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+HRTech,MVP,60,1200,90000,250,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+HRTech,Early traction,350,2500,240000,500,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+LogisticsTech,MVP,100,700,160000,350,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+LogisticsTech,Early traction,700,1500,450000,650,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+SaaS,MVP,100,900,120000,120,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+SaaS,Early traction,800,1800,350000,220,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+FoodTech,MVP,500,180,140000,110,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+FoodTech,Early traction,3000,350,400000,180,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+Cybersecurity,MVP,25,3500,180000,700,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+Cybersecurity,Early traction,150,8000,500000,1500,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+PropTech,MVP,40,2500,150000,800,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.
+PropTech,Early traction,250,6000,450000,1600,customers * average_monthly_revenue,fixed_cost + customers * variable_cost,Illustrative only; replace with validated assumptions.

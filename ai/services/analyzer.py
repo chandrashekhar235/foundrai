@@ -20,8 +20,8 @@ except ImportError:
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MODEL_PATH = BASE_DIR / "models" / "startup_classifier.pkl"
-SUCCESS_MODEL_PATH = BASE_DIR / "data" / "startup_success_model.pkl"
-BENCHMARK_PATH = BASE_DIR / "data" / "startup_category_benchmarks.json"
+SUCCESS_MODEL_PATH = BASE_DIR / "data" / "kaggle_old" / "startup_success_model.pkl"
+BENCHMARK_PATH = BASE_DIR / "data" / "kaggle_old" / "startup_category_benchmarks.json"
 
 
 class StartupAnalyzer:

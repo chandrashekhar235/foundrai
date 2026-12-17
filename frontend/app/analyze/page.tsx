@@ -455,8 +455,9 @@ export default function AnalyzePage() {
     setResult(null);
 
     try {
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
       const response = await fetch(
-        "http://localhost:5001/api/analyze",
+        `${apiBase}/api/analyze`,
         {
           method: "POST",
           headers: {
@@ -485,11 +486,18 @@ export default function AnalyzePage() {
     } catch (err) {
       console.error("Error analyzing startup:", err);
 
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong"
-      );
+      // Show clear message when the server is unreachable
+      if (err instanceof TypeError && err.message.includes("Failed to fetch")) {
+        setError("Can't reach the analysis server. Please make sure the backend is running.");
+      } else if (err instanceof TypeError && err.message.includes("couldn't connect")) {
+        setError("Can't reach the analysis server. Please make sure the backend is running.");
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Something went wrong"
+        );
+      }
     } finally {
       setLoading(false);
     }
