@@ -455,7 +455,13 @@ export default function AnalyzePage() {
     setResult(null);
 
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
+      // Normalize base URL: strip trailing "/api" so the appended path
+      // always results in exactly one "/api" in the final URL (e.g.
+      // https://backend/api/analyze, not https://backend/api/api/analyze).
+      const apiBase = (
+        process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001"
+      ).replace(/\/api$/, "");
+
       const response = await fetch(
         `${apiBase}/api/analyze`,
         {
@@ -467,10 +473,30 @@ export default function AnalyzePage() {
         }
       );
 
+      // Robust JSON parsing: verify ok status and content-type before calling json()
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(
+          `Analysis failed (${response.status} ${response.statusText}): ${text}`
+        );
+      }
+
+      // Only attempt JSON parse when content-type indicates JSON
+      const contentType = response.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        const text = await response.text();
+        throw new Error(
+          `Analysis failed: unexpected response format (expected JSON, got: ${text.slice(
+            0,
+            200
+          )})`
+        );
+      }
+
       const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.error || "Analysis failed");
+      if (!data.error && !data.success) {
+        throw new Error("Analysis failed: unexpected response structure");
       }
 
       const payload = data.data ?? data;
