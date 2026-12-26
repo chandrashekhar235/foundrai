@@ -1,3 +1,4 @@
+import Link from "next/link";
 type PricingCardProps = {
   name: string;
   description: string;
@@ -44,32 +45,22 @@ export default function PricingCard({
 
       {/* Plan Name */}
 
-      <h3 className="mt-4 text-3xl font-bold text-white">
-        {name}
-      </h3>
+      <h3 className="mt-4 text-3xl font-bold text-white">{name}</h3>
 
       {/* Description */}
 
-      <p className="mt-3 leading-7 text-zinc-400">
-        {description}
-      </p>
+      <p className="mt-3 leading-7 text-zinc-400">{description}</p>
 
       {/* Price */}
 
       <div className="mt-8 flex items-end gap-1">
         {name === "Enterprise" ? (
-          <span className="text-5xl font-bold text-white">
-            Custom
-          </span>
+          <span className="text-5xl font-bold text-white">Custom</span>
         ) : (
           <>
-            <span className="text-5xl font-bold text-white">
-              ₹{price}
-            </span>
+            <span className="text-5xl font-bold text-white">₹{price}</span>
 
-            <span className="mb-1 text-zinc-400">
-              /month
-            </span>
+            <span className="mb-1 text-zinc-400">/month</span>
           </>
         )}
       </div>
@@ -82,10 +73,7 @@ export default function PricingCard({
 
       <ul className="flex-1 space-y-4">
         {features.map((feature) => (
-          <li
-            key={feature}
-            className="flex items-center gap-3 text-zinc-300"
-          >
+          <li key={feature} className="flex items-center gap-3 text-zinc-300">
             <span className="text-blue-500">✓</span>
 
             {feature}
@@ -95,9 +83,11 @@ export default function PricingCard({
 
       {/* Button */}
 
-      <button
+      <Link
+        href="/signup"
         className={`
           mt-10
+          flex items-center justify-center
           h-12
           rounded-xl
           font-semibold
@@ -111,7 +101,7 @@ export default function PricingCard({
         `}
       >
         {buttonText}
-      </button>
+      </Link>
     </div>
   );
 }

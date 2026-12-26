@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 
 import re
+from .industries import canonical_industry
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 STARTUP_KNOWLEDGE_PATH = DATA_DIR / "startup_knowledge.json"
@@ -92,16 +93,16 @@ class KnowledgeBase:
 
     def get_market_information(self, industry):
         results = self.market_data[
-            self.market_data["industry"].astype(str).str.lower()
-            == industry.lower()
+            self.market_data["industry"].map(canonical_industry).str.lower()
+            == canonical_industry(industry).lower()
         ]
 
         return results.to_dict(orient="records")
 
     def get_competitors(self, industry):
         results = self.competitor_data[
-            self.competitor_data["industry"].astype(str).str.lower()
-            == industry.lower()
+            self.competitor_data["industry"].map(canonical_industry).str.lower()
+            == canonical_industry(industry).lower()
         ]
 
         return results.to_dict(orient="records")
@@ -400,8 +401,8 @@ class KnowledgeBase:
                 column = matching_columns[0]
                 results = results[
                     results[column]
-                    .astype(str)
-                    .str.contains(industry, case=False, na=False)
+                    .map(canonical_industry).str.lower()
+                    == canonical_industry(industry).lower()
                 ]
 
         return results.head(limit).to_dict(orient="records")

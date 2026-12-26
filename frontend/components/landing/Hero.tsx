@@ -1,10 +1,8 @@
-
 import Link from "next/link";
 
 export default function Hero() {
   return (
     <section className="hero-shell relative flex min-h-[75vh] flex-col items-center justify-center overflow-hidden px-6 py-24 text-center">
-
       {/* Background glow */}
       <div className="hero-glow hero-glow-one" />
       <div className="hero-glow hero-glow-two" />
@@ -22,25 +20,18 @@ export default function Hero() {
 
       {/* Main heading */}
       <h1 className="hero-reveal hero-delay-2 mt-10 max-w-5xl text-5xl font-extrabold leading-tight tracking-tight text-white md:text-7xl">
-
         Your AI Co-Founder for
-
-        <span className="hero-gradient-text mt-2 block">
-          Startup Success.
-        </span>
-
+        <span className="hero-gradient-text mt-2 block">Startup Success.</span>
       </h1>
 
       {/* Description */}
       <p className="hero-reveal hero-delay-3 mt-8 max-w-3xl text-base leading-8 text-zinc-400 md:text-lg">
-        Validate startup ideas using AI-powered market research,
-        competitor analysis, customer insights and investor-ready
-        reports.
+        Explore startup ideas with knowledge-based market research, competitor
+        categories, customer hypotheses and practical planning reports.
       </p>
 
       {/* CTA Buttons */}
       <div className="hero-reveal hero-delay-4 mt-12 flex flex-col gap-5 sm:flex-row">
-
         <Link
           href="/dashboard"
           className="hero-button rounded-2xl bg-blue-600 px-9 py-4 font-semibold text-white shadow-lg shadow-blue-600/20 hover:bg-blue-500"
@@ -49,15 +40,13 @@ export default function Hero() {
           <span className="ml-2">→</span>
         </Link>
 
-        <button
-          type="button"
+        <Link
+          href="/demo"
           className="hero-button rounded-2xl border border-zinc-700 bg-white/[0.02] px-9 py-4 font-semibold text-white hover:border-blue-500 hover:bg-blue-500/5"
         >
-          Watch Demo
-        </button>
-
+          View Example Report
+        </Link>
       </div>
-
     </section>
   );
 }

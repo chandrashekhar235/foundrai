@@ -5,8 +5,11 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
-    "build": "tsc",
-    "start": "node dist/server.js"
+    "build": "prisma generate && tsc",
+    "start": "node dist/server.js",
+    "migrate": "prisma migrate deploy",
+    "start:production": "prisma migrate deploy && node dist/server.js",
+    "test": "node --test tests/*.test.cjs"
   },
   "keywords": [],
   "author": "",

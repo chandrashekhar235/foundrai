@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional
 
 import joblib
 import pandas as pd
+from .industries import canonical_industry
 
 try:
     from .financial_forecast import FinancialForecast
@@ -36,22 +37,12 @@ class StartupAnalyzer:
 
         self.model = joblib.load(MODEL_PATH)
 
-        # Load the Kaggle startup acquisition model.
-        if not SUCCESS_MODEL_PATH.exists():
-            raise FileNotFoundError(
-                f"Startup success model not found: {SUCCESS_MODEL_PATH}"
-            )
-
-        self.success_model = joblib.load(SUCCESS_MODEL_PATH)
-
-        # Load historical industry benchmarks.
-        if not BENCHMARK_PATH.exists():
-            raise FileNotFoundError(
-                f"Category benchmarks not found: {BENCHMARK_PATH}"
-            )
-
-        with open(BENCHMARK_PATH, "r", encoding="utf-8") as file:
-            self.category_benchmarks = json.load(file)
+        # Acquisition estimates are optional and require all historical features.
+        self.success_model = joblib.load(SUCCESS_MODEL_PATH) if SUCCESS_MODEL_PATH.exists() else None
+        self.category_benchmarks = {}
+        if BENCHMARK_PATH.exists():
+            with BENCHMARK_PATH.open(encoding="utf-8") as file:
+                self.category_benchmarks = json.load(file)
 
         # Initialize knowledge base and retriever.
         self.knowledge_base = KnowledgeBase()
@@ -125,6 +116,16 @@ class StartupAnalyzer:
         startup: Dict[str, Any],
     ) -> Dict[str, Any]:
         """Predict startup acquisition probability and compare against industry benchmarks."""
+
+        expected = list(getattr(self.success_model, "feature_names_in_", []))
+        missing = [name for name in expected if name != "category_code" and startup.get(name) is None]
+        if self.success_model is None or not expected or missing:
+            return {
+                "acquisition_probability": None,
+                "acquisition_percentage": None,
+                "outlook": "Not assessed",
+                "data_note": "This idea-stage form does not collect the verified funding and operating history needed for a historical acquisition estimate. No probability has been calculated.",
+            }
 
         try:
             raw_category = (
@@ -548,6 +549,8 @@ class StartupAnalyzer:
     ) -> Dict[str, Any]:
         """Generate a structured startup analysis report."""
 
+        startup = {**startup, "industry": canonical_industry(startup.get("industry"))}
+
         # Preserve every non-empty field submitted by the founder.
         startup_context = {
             str(field): str(value).strip()
@@ -602,7 +605,7 @@ class StartupAnalyzer:
             business_model=startup.get("businessModel"),
         )
 
-        industry = str(startup.get("industry") or "").strip()
+        industry = canonical_industry(startup.get("industry"))
 
         business_model = str(
             startup.get("businessModel") or ""
@@ -680,6 +683,7 @@ class StartupAnalyzer:
         model_info = {
             "model_type": "Logistic Regression (TF-IDF pipeline)",
             "classes": model_classes,
+            "validation_note": "Prototype trained on a small starter dataset. Classification scores are not calibrated measures of business success.",
         }
 
         # Final structured analysis response.

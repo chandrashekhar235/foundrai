@@ -1,90 +1,94 @@
 "use client";
-
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
-  ReactNode,
+  type ReactNode,
 } from "react";
-
+import api, { apiError } from "@/lib/axios";
+import axios from "axios";
 interface User {
   id: string;
   name: string;
   email: string;
-  avatar?: string;
+  avatar?: string | null;
 }
-
 interface AuthContextType {
   user: User | null;
-  token: string | null;
-  login: (user: User, token: string) => void;
-  logout: () => void;
+  loading: boolean;
+  error: string;
+  login: (user: User) => void;
+  logout: () => Promise<void>;
+  refresh: () => Promise<void>;
 }
-
 const AuthContext = createContext<AuthContextType | null>(null);
-
-export function AuthProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-
-  const [token, setToken] = useState<string | null>(null);
-
-  useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    const storedToken = localStorage.getItem("token");
-
-    if (storedUser && storedToken) {
-      setUser(JSON.parse(storedUser));
-      setToken(storedToken);
-    }
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    setAttempt((value) => value + 1);
   }, []);
-
-  const login = (user: User, token: string) => {
-    localStorage.setItem(
-      "user",
-      JSON.stringify(user)
-    );
-
-    localStorage.setItem("token", token);
-
+  useEffect(() => {
+    try {
+      localStorage.removeItem("user");
+      localStorage.removeItem("token");
+    } catch {
+      /* Storage may be disabled. */
+    }
+    const controller = new AbortController();
+    api
+      .get("/api/auth/me", { signal: controller.signal })
+      .then((response) => {
+        if (!controller.signal.aborted) {
+          setUser(response.data.user);
+          setError("");
+        }
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setUser(null);
+        if (!axios.isAxiosError(error) || error.response?.status !== 401)
+          setError(apiError(error));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    const expired = () => {
+      setUser(null);
+      setError("");
+    };
+    window.addEventListener("foundrai:session-expired", expired);
+    return () => {
+      controller.abort();
+      window.removeEventListener("foundrai:session-expired", expired);
+    };
+  }, [attempt]);
+  const login = (user: User) => {
     setUser(user);
-    setToken(token);
+    setError("");
+    setLoading(false);
   };
-
-  const logout = () => {
-    localStorage.removeItem("user");
-    localStorage.removeItem("token");
-
+  const logout = async () => {
+    await api.post("/api/auth/logout");
     setUser(null);
-    setToken(null);
+    setError("");
   };
-
   return (
     <AuthContext.Provider
-      value={{
-        user,
-        token,
-        login,
-        logout,
-      }}
+      value={{ user, loading, error, login, logout, refresh }}
     >
       {children}
     </AuthContext.Provider>
   );
 }
-
 export function useAuth() {
   const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error(
-      "useAuth must be used inside AuthProvider"
-    );
-  }
-
+  if (!context) throw new Error("useAuth must be used inside AuthProvider");
   return context;
 }

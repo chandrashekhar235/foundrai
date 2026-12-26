@@ -1,5 +1,6 @@
 generator client {
   provider = "prisma-client-js"
+  output   = "../generated/client"
 }
 
 datasource db {
@@ -8,10 +9,35 @@ datasource db {
 }
 
 model User {
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  password       String?
+  avatar         String?
+  createdAt      DateTime @default(now())
+  sessionVersion Int      @default(0)
+  analyses       Analysis[]
+  resetTokens    PasswordResetToken[]
+}
+
+model Analysis {
   id        String   @id @default(cuid())
+  userId    String
   name      String
-  email     String   @unique
-  password  String?
-  avatar    String?
+  industry  String
+  input     Json
+  result    Json
   createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  digest    String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, expiresAt])
 }

@@ -1,5 +1,6 @@
 
 import re
+from .industries import canonical_industry
 from typing import Any, Dict, List, Optional, Tuple
 
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -49,21 +50,9 @@ class KnowledgeRetriever:
 
     @classmethod
     def _same_industry(cls, requested: str, document: str) -> bool:
-        requested_norm = cls._normalize(requested)
-        document_norm = cls._normalize(document)
-
-        if not requested_norm or not document_norm:
-            return False
-
-        if requested_norm == document_norm:
-            return True
-
-        for group in cls.INDUSTRY_ALIASES:
-            normalized_group = {cls._normalize(item) for item in group}
-            if requested_norm in normalized_group and document_norm in normalized_group:
-                return True
-
-        return False
+        requested_norm = cls._normalize(canonical_industry(requested))
+        document_norm = cls._normalize(canonical_industry(document))
+        return bool(requested_norm and requested_norm == document_norm)
 
     def _document_industry(self, doc: Dict[str, Any]) -> Optional[str]:
         # Prefer explicit metadata when available.
@@ -125,11 +114,13 @@ class KnowledgeRetriever:
 
         for index, similarity in enumerate(similarities):
             base_similarity = float(similarity)
-            if base_similarity < min_similarity:
-                continue
-
             doc = self.documents[index]
             doc_industry = self._document_industry(doc)
+            # Category metadata is itself relevant supporting context even when
+            # the founder uses vocabulary absent from the short CSV description.
+            same_industry = bool(industry and doc_industry and self._same_industry(industry, doc_industry))
+            if base_similarity < min_similarity and not same_industry:
+                continue
 
             # Never mix records with an explicitly different industry.
             if (

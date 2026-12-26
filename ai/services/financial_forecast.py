@@ -1,5 +1,6 @@
 import csv
 import math
+from .industries import canonical_industry
 from pathlib import Path
 
 
@@ -45,13 +46,13 @@ class FinancialForecast:
 
     def get_assumptions(self, industry, stage):
 
-        industry_key = industry.strip().lower()
+        industry_key = canonical_industry(industry).lower()
         stage_key = stage.strip().lower()
 
         # Convert frontend industry name to CSV industry name
         csv_industry_name = self.industry_aliases.get(
             industry_key,
-            industry
+            canonical_industry(industry)
         ).strip().lower()
 
         # First try existing CSV data
@@ -67,7 +68,7 @@ class FinancialForecast:
 
                 for row in rows:
 
-                    csv_industry = row["industry"].strip().lower()
+                    csv_industry = canonical_industry(row["industry"]).lower()
                     csv_stage = row["stage"].strip().lower()
 
                     if (

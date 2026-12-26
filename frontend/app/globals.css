@@ -1,4 +1,3 @@
-
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -12,8 +11,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Inter", "Segoe UI", Arial, sans-serif;
+  --font-mono: ui-monospace, monospace;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -248,7 +247,7 @@
 .hero-glow-two {
   bottom: -350px;
   right: 5%;
-  background: rgba(37, 99, 235, 0.10);
+  background: rgba(37, 99, 235, 0.1);
   animation: float-glow 15s ease-in-out infinite alternate-reverse;
 }
 
@@ -275,11 +274,7 @@
 
   background-size: 55px 55px;
 
-  mask-image: linear-gradient(
-    to bottom,
-    black,
-    transparent 85%
-  );
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
 }
 
 /* Staggered text reveal */
@@ -316,13 +311,7 @@
 /* Animated gradient heading */
 
 .hero-gradient-text {
-  background: linear-gradient(
-    90deg,
-    #2563eb,
-    #60a5fa,
-    #38bdf8,
-    #2563eb
-  );
+  background: linear-gradient(90deg, #2563eb, #60a5fa, #38bdf8, #2563eb);
 
   background-size: 250% auto;
   background-clip: text;
@@ -355,17 +344,14 @@
   height: 55px;
   width: 2px;
 
-  background: linear-gradient(
-    to bottom,
-    #2563eb,
-    transparent
-  );
+  background: linear-gradient(to bottom, #2563eb, transparent);
 
   animation: scroll-flow 1.8s ease-in-out infinite;
 }
 
 @keyframes scroll-flow {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.3;
     transform: scaleY(0.65);
     transform-origin: top;
@@ -420,11 +406,7 @@
 
   border-radius: 22px;
 
-  background: linear-gradient(
-    135deg,
-    #3b82f6,
-    #1d4ed8
-  );
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
 
   box-shadow: 0 0 55px rgba(37, 99, 235, 0.45);
 
@@ -601,5 +583,28 @@
 
   .intro-progress-fill {
     width: 100%;
+  }
+}
+
+@media print {
+  .analysis-input,
+  .report-actions,
+  header,
+  nav {
+    display: none !important;
+  }
+  body,
+  main {
+    background: white !important;
+    color: #111 !important;
+    padding: 0 !important;
+  }
+  main * {
+    background-color: transparent !important;
+    color: #111 !important;
+    box-shadow: none !important;
+  }
+  article {
+    break-inside: avoid;
   }
 }

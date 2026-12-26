@@ -1,8 +1,18 @@
 {
-  "dependencies": {
-    "bcrypt": "^6.0.0",
-    "cookie-parser": "^1.4.7",
-    "google-auth-library": "^10.9.0",
-    "jsonwebtoken": "^9.0.3"
-  }
+  "name": "foundrai",
+  "private": true,
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm --prefix backend/express run build && npm --prefix frontend run build",
+    "migrate": "npm --prefix backend/express run migrate",
+    "typecheck": "node backend/express/node_modules/typescript/bin/tsc --noEmit -p backend/express/tsconfig.json && node frontend/node_modules/typescript/bin/tsc --noEmit --incremental false -p frontend/tsconfig.json",
+    "lint": "npm --prefix frontend run lint",
+    "test:model": "node scripts/test-model.mjs",
+    "test:integration": "node scripts/test-integration.mjs"
+  },
+  "version": "0.1.0"
 }

@@ -1,14 +1,8 @@
-
 import type { Metadata } from "next";
 import { AuthProvider } from "../context/AuthContext";
 import Providers from "@/components/Providers";
-import { Geist } from "next/font/google";
 import IntroAnimation from "../components/IntroAnimation";
 import "./globals.css";
-
-const geist = Geist({
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "FoundrAI",
@@ -22,7 +16,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${geist.className} bg-[#0A0A0A] text-white`}>
+      <body className="bg-[#0A0A0A] font-sans text-white">
         <Providers>
           <AuthProvider>
             <IntroAnimation />

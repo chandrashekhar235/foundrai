@@ -1,0 +1,553 @@
+{
+  "startup": {
+    "startupName": "CodePilot",
+    "idea": "An online learning platform for college students to practice coding interviews",
+    "industry": "EdTech",
+    "targetCustomer": "College students preparing for technical interviews",
+    "location": "India",
+    "problem": "Students need practical interview preparation and timely feedback",
+    "solution": "Personalized coding exercises and structured mock interview feedback",
+    "businessModel": "Subscription"
+  },
+  "startup_context": {
+    "startupName": "CodePilot",
+    "idea": "An online learning platform for college students to practice coding interviews",
+    "industry": "EdTech",
+    "targetCustomer": "College students preparing for technical interviews",
+    "location": "India",
+    "problem": "Students need practical interview preparation and timely feedback",
+    "solution": "Personalized coding exercises and structured mock interview feedback",
+    "businessModel": "Subscription"
+  },
+  "classification": "B2C",
+  "classification_confidence": 0.6436969445975786,
+  "classification_confidence_label": "Moderate",
+  "market_analysis": {
+    "industry": "EdTech",
+    "market_type": "B2C",
+    "description": "Technology products designed to improve learning and education",
+    "target_customers": [
+      "Students",
+      "Teachers",
+      "Learners"
+    ],
+    "common_problems": [
+      "Engagement",
+      "content quality",
+      "user retention"
+    ],
+    "common_business_models": [
+      "Subscription",
+      "Freemium"
+    ]
+  },
+  "competitor_analysis": [
+    {
+      "category": "Coding Education",
+      "competitor_type": "Online learning platform",
+      "description": "Provides programming courses and learning resources",
+      "common_strength": "Large content library",
+      "common_weakness": "High competition"
+    },
+    {
+      "category": "Interview Preparation",
+      "competitor_type": "Technical interview platform",
+      "description": "Helps students prepare for technical interviews",
+      "common_strength": "Large problem database",
+      "common_weakness": "Crowded market"
+    },
+    {
+      "category": "Horizontal platform",
+      "competitor_type": "Horizontal platform",
+      "description": "Broad features across industries. Illustrative archetype for EdTech, not a verified company.",
+      "common_strength": "Wide reach and integrations",
+      "common_weakness": "May be complex for niche users"
+    },
+    {
+      "category": "Vertical specialist",
+      "competitor_type": "Vertical specialist",
+      "description": "Focused product for one sector. Illustrative archetype for EdTech, not a verified company.",
+      "common_strength": "Strong domain fit",
+      "common_weakness": "Smaller addressable market"
+    },
+    {
+      "category": "Manual service provider",
+      "competitor_type": "Manual service provider",
+      "description": "Human-led service. Illustrative archetype for EdTech, not a verified company.",
+      "common_strength": "High-touch support",
+      "common_weakness": "Harder to scale consistently"
+    },
+    {
+      "category": "Open-source alternative",
+      "competitor_type": "Open-source alternative",
+      "description": "Community-developed solution. Illustrative archetype for EdTech, not a verified company.",
+      "common_strength": "Flexible deployment",
+      "common_weakness": "Requires maintenance expertise"
+    },
+    {
+      "category": "Incumbent suite",
+      "competitor_type": "Incumbent suite",
+      "description": "Feature bundled into a larger product. Illustrative archetype for EdTech, not a verified company.",
+      "common_strength": "Existing customer relationships",
+      "common_weakness": "Niche needs may get lower priority"
+    },
+    {
+      "category": "Early-stage startup",
+      "competitor_type": "Early-stage startup",
+      "description": "Product targeting a narrow pain point. Illustrative archetype for EdTech, not a verified company.",
+      "common_strength": "Can iterate quickly",
+      "common_weakness": "Limited resources and recognition"
+    }
+  ],
+  "business_model_fit": {
+    "business_model": "Subscription",
+    "matched_models": [
+      "Subscription"
+    ],
+    "description": "Customers pay a recurring fee for continued access",
+    "common_industries": [
+      "SaaS",
+      "EdTech",
+      "HealthTech"
+    ],
+    "advantages": [
+      "Predictable recurring revenue"
+    ],
+    "challenges": [
+      "Customer churn"
+    ]
+  },
+  "risk_assessment": [
+    {
+      "risk": "High competition",
+      "severity": "high",
+      "source": "competitor"
+    },
+    {
+      "risk": "user retention",
+      "severity": "medium",
+      "source": "market"
+    },
+    {
+      "risk": "Customer churn",
+      "severity": "medium",
+      "source": "business_model"
+    },
+    {
+      "risk": "Engagement",
+      "severity": "low",
+      "source": "market"
+    },
+    {
+      "risk": "content quality",
+      "severity": "low",
+      "source": "market"
+    },
+    {
+      "risk": "Crowded market",
+      "severity": "low",
+      "source": "competitor"
+    },
+    {
+      "risk": "May be complex for niche users",
+      "severity": "low",
+      "source": "competitor"
+    },
+    {
+      "risk": "Smaller addressable market",
+      "severity": "low",
+      "source": "competitor"
+    }
+  ],
+  "strengths": [
+    "Subscription pricing may support recurring revenue.",
+    "The startup describes both a problem and a proposed solution."
+  ],
+  "weaknesses": [
+    "Competition-related risks may require stronger differentiation."
+  ],
+  "recommendations": [
+    {
+      "title": "Validate the problem first",
+      "description": "Talk to at least 10-20 target customers before writing code to confirm they actually face this problem.",
+      "priority": "high",
+      "timeline": "1-2 weeks",
+      "key_metrics": "Number of customer interviews, problem validation rate"
+    },
+    {
+      "title": "Build an MVP",
+      "description": "Ship a minimal version of your product quickly and test it with real users to start learning.",
+      "priority": "high",
+      "timeline": "2-4 weeks",
+      "key_metrics": "MVP feature set, early user sign-ups"
+    },
+    {
+      "title": "Study your competitors",
+      "description": "Analyze at least 3-5 direct competitors to find gaps you can exploit and differentiate against.",
+      "priority": "high",
+      "timeline": "1 week",
+      "key_metrics": "Competitor list, identified differentiation points"
+    },
+    {
+      "title": "Iterate on feedback",
+      "description": "Use early user feedback to refine your product before scaling. Build-measure-learn loop.",
+      "priority": "medium",
+      "timeline": "Ongoing",
+      "key_metrics": "User retention, feature usage, NPS"
+    },
+    {
+      "title": "Focus on user onboarding & activation",
+      "description": "B2C growth depends heavily on first-time user experience and quick time-to-value. Design a frictionless onboarding flow.",
+      "priority": "high",
+      "timeline": "1 week",
+      "key_metrics": "Activation rate, time-to-first-value, early retention"
+    },
+    {
+      "title": "Invest in word-of-mouth loops",
+      "description": "B2C growth relies on viral or referral mechanisms. Design your product and marketing to encourage sharing and recommendations.",
+      "priority": "medium",
+      "timeline": "2-4 weeks",
+      "key_metrics": "Referral rate, organic growth coefficient, CAC payback period"
+    },
+    {
+      "title": "Design low-churn onboarding",
+      "description": "Subscription models require customers to find ongoing value. Invest in welcome sequences, periodic check-ins, and quick win moments.",
+      "priority": "high",
+      "timeline": "2 weeks",
+      "key_metrics": "30-day retention rate, churn in first 90 days"
+    },
+    {
+      "title": "Establish periodic value communication",
+      "description": "Remind subscribers of the value they receive monthly/quarterly. Use newsletters, feature roundups, and customer success stories.",
+      "priority": "medium",
+      "timeline": "Ongoing",
+      "key_metrics": "Renewal rate, NPS, support ticket volume"
+    }
+  ],
+  "knowledge_insights": [
+    {
+      "source": "Competitor Insight",
+      "type": "competitor",
+      "text": "Interview Preparation (EdTech industry) — Technical interview platform. Helps students prepare for technical interviews. Strength: Large problem database. Weakness: Crowded market.",
+      "similarity": 0.315,
+      "relevance_score": 36.5
+    },
+    {
+      "source": "Competitor Insight",
+      "type": "competitor",
+      "text": "Coding Education (EdTech industry) — Online learning platform. Provides programming courses and learning resources. Strength: Large content library. Weakness: High competition.",
+      "similarity": 0.1887,
+      "relevance_score": 23.9
+    }
+  ],
+  "retrieved_knowledge": [
+    {
+      "type": "competitor",
+      "text": "Interview Preparation (EdTech industry) — Technical interview platform. Helps students prepare for technical interviews. Strength: Large problem database. Weakness: Crowded market.",
+      "similarity": 0.315,
+      "relevance_score": 36.5
+    },
+    {
+      "type": "competitor",
+      "text": "Coding Education (EdTech industry) — Online learning platform. Provides programming courses and learning resources. Strength: Large content library. Weakness: High competition.",
+      "similarity": 0.1887,
+      "relevance_score": 23.9
+    }
+  ],
+  "planning_insights": {
+    "customer_personas": [
+      {
+        "industry": "AgriTech",
+        "segment_type": "B2B",
+        "persona_name": "Illustrative Manufacturers Persona",
+        "customer_segment": "manufacturers",
+        "goals": "Save time",
+        "pain_points": "Manual processes cause delays and errors",
+        "buying_triggers": "Easy onboarding",
+        "channels_to_test": "Professional communities",
+        "validation_note": "Hypothesis; validate with user interviews.",
+        "data_origin": "synthetic_persona_hypothesis"
+      },
+      {
+        "industry": "AgriTech",
+        "segment_type": "B2C",
+        "persona_name": "Illustrative Freelancers Persona",
+        "customer_segment": "freelancers",
+        "goals": "Make better decisions",
+        "pain_points": "Repetitive tasks consume valuable time",
+        "buying_triggers": "Easy onboarding",
+        "channels_to_test": "Demos and referrals",
+        "validation_note": "Hypothesis; validate with user interviews.",
+        "data_origin": "synthetic_persona_hypothesis"
+      },
+      {
+        "industry": "EdTech",
+        "segment_type": "B2B",
+        "persona_name": "Illustrative Manufacturers Persona",
+        "customer_segment": "manufacturers",
+        "goals": "Reduce costs",
+        "pain_points": "Repetitive tasks consume valuable time",
+        "buying_triggers": "Easy onboarding",
+        "channels_to_test": "Partnerships",
+        "validation_note": "Hypothesis; validate with user interviews.",
+        "data_origin": "synthetic_persona_hypothesis"
+      },
+      {
+        "industry": "EdTech",
+        "segment_type": "B2C",
+        "persona_name": "Illustrative Individual Learners Persona",
+        "customer_segment": "individual learners",
+        "goals": "Save time",
+        "pain_points": "Repetitive tasks consume valuable time",
+        "buying_triggers": "Transparent pricing",
+        "channels_to_test": "Partnerships",
+        "validation_note": "Hypothesis; validate with user interviews.",
+        "data_origin": "synthetic_persona_hypothesis"
+      },
+      {
+        "industry": "HealthTech",
+        "segment_type": "B2B",
+        "persona_name": "Illustrative Clinics Persona",
+        "customer_segment": "clinics",
+        "goals": "Reduce costs",
+        "pain_points": "Information is fragmented across apps",
+        "buying_triggers": "Easy onboarding",
+        "channels_to_test": "Demos and referrals",
+        "validation_note": "Hypothesis; validate with user interviews.",
+        "data_origin": "synthetic_persona_hypothesis"
+      },
+      {
+        "industry": "HealthTech",
+        "segment_type": "B2C",
+        "persona_name": "Illustrative College Students Persona",
+        "customer_segment": "college students",
+        "goals": "Reduce costs",
+        "pain_points": "Teams struggle to coordinate work",
+        "buying_triggers": "Easy onboarding",
+        "channels_to_test": "Search content",
+        "validation_note": "Hypothesis; validate with user interviews.",
+        "data_origin": "synthetic_persona_hypothesis"
+      },
+      {
+        "industry": "FinTech",
+        "segment_type": "B2B",
+        "persona_name": "Illustrative Small Businesses Persona",
+        "customer_segment": "small businesses",
+        "goals": "Make better decisions",
+        "pain_points": "Teams struggle to coordinate work",
+        "buying_triggers": "Easy onboarding",
+        "channels_to_test": "Search content",
+        "validation_note": "Hypothesis; validate with user interviews.",
+        "data_origin": "synthetic_persona_hypothesis"
+      },
+      {
+        "industry": "FinTech",
+        "segment_type": "B2C",
+        "persona_name": "Illustrative Freelancers Persona",
+        "customer_segment": "freelancers",
+        "goals": "Reduce costs",
+        "pain_points": "Existing tools are expensive for smaller users",
+        "buying_triggers": "Transparent pricing",
+        "channels_to_test": "Professional communities",
+        "validation_note": "Hypothesis; validate with user interviews.",
+        "data_origin": "synthetic_persona_hypothesis"
+      },
+      {
+        "industry": "ClimateTech",
+        "segment_type": "B2B",
+        "persona_name": "Illustrative Small Businesses Persona",
+        "customer_segment": "small businesses",
+        "goals": "Make better decisions",
+        "pain_points": "Users lack timely actionable insights",
+        "buying_triggers": "Transparent pricing",
+        "channels_to_test": "Professional communities",
+        "validation_note": "Hypothesis; validate with user interviews.",
+        "data_origin": "synthetic_persona_hypothesis"
+      },
+      {
+        "industry": "ClimateTech",
+        "segment_type": "B2C",
+        "persona_name": "Illustrative Individual Learners Persona",
+        "customer_segment": "individual learners",
+        "goals": "Save time",
+        "pain_points": "Information is fragmented across apps",
+        "buying_triggers": "Easy onboarding",
+        "channels_to_test": "Search content",
+        "validation_note": "Hypothesis; validate with user interviews.",
+        "data_origin": "synthetic_persona_hypothesis"
+      }
+    ],
+    "mvp_roadmap_templates": [
+      {
+        "phase": "Discovery",
+        "action": "Interview target users",
+        "success_signal": "Recurring pain points identified",
+        "data_origin": "generic_planning_template"
+      },
+      {
+        "phase": "Validation",
+        "action": "Test a landing page",
+        "success_signal": "Qualified sign-ups or demo requests",
+        "data_origin": "generic_planning_template"
+      },
+      {
+        "phase": "MVP",
+        "action": "Build one core workflow",
+        "success_signal": "Users complete the core task",
+        "data_origin": "generic_planning_template"
+      },
+      {
+        "phase": "Pilot",
+        "action": "Run a limited pilot",
+        "success_signal": "Activation and repeat usage",
+        "data_origin": "generic_planning_template"
+      },
+      {
+        "phase": "Pricing",
+        "action": "Test pricing hypotheses",
+        "success_signal": "Evidence of willingness to pay",
+        "data_origin": "generic_planning_template"
+      },
+      {
+        "phase": "Launch",
+        "action": "Publish onboarding and support",
+        "success_signal": "Track acquisition and retention",
+        "data_origin": "generic_planning_template"
+      },
+      {
+        "phase": "Iteration",
+        "action": "Prioritize observed user issues",
+        "success_signal": "Measured improvement",
+        "data_origin": "generic_planning_template"
+      }
+    ],
+    "launch_strategy_templates": [
+      {
+        "strategy": "Content-led",
+        "actions": "Publish educational guides",
+        "metrics_to_track": "Qualified organic visits",
+        "data_origin": "generic_gtm_template"
+      },
+      {
+        "strategy": "Partnerships",
+        "actions": "Work with relevant organizations",
+        "metrics_to_track": "Activated referrals",
+        "data_origin": "generic_gtm_template"
+      },
+      {
+        "strategy": "Founder-led sales",
+        "actions": "Conduct discovery calls",
+        "metrics_to_track": "Meeting-to-pilot conversion",
+        "data_origin": "generic_gtm_template"
+      },
+      {
+        "strategy": "Community-led",
+        "actions": "Help relevant communities",
+        "metrics_to_track": "Qualified referrals",
+        "data_origin": "generic_gtm_template"
+      },
+      {
+        "strategy": "Product-led referral",
+        "actions": "Add a useful sharing workflow",
+        "metrics_to_track": "Referred activation",
+        "data_origin": "generic_gtm_template"
+      },
+      {
+        "strategy": "Paid experiments",
+        "actions": "Run small controlled ad tests",
+        "metrics_to_track": "Cost per qualified lead",
+        "data_origin": "generic_gtm_template"
+      }
+    ],
+    "financial_assumptions": [
+      {
+        "industry": "EdTech",
+        "stage": "MVP",
+        "monthly_customers_assumption": 1200,
+        "average_monthly_revenue_per_customer_inr_assumption": 250,
+        "monthly_fixed_cost_inr_assumption": 110000,
+        "monthly_variable_cost_per_customer_inr_assumption": 60,
+        "monthly_revenue_formula": "customers * average_monthly_revenue",
+        "monthly_cost_formula": "fixed_cost + customers * variable_cost",
+        "warning": "Illustrative only; replace with validated assumptions."
+      },
+      {
+        "industry": "EdTech",
+        "stage": "Early traction",
+        "monthly_customers_assumption": 6000,
+        "average_monthly_revenue_per_customer_inr_assumption": 450,
+        "monthly_fixed_cost_inr_assumption": 350000,
+        "monthly_variable_cost_per_customer_inr_assumption": 90,
+        "monthly_revenue_formula": "customers * average_monthly_revenue",
+        "monthly_cost_formula": "fixed_cost + customers * variable_cost",
+        "warning": "Illustrative only; replace with validated assumptions."
+      }
+    ],
+    "data_notes": {
+      "customer_personas": "Synthetic hypotheses; validate through customer interviews.",
+      "mvp_roadmaps": "Generic planning templates; adapt to the startup.",
+      "launch_strategies": "Generic launch templates; test channels before scaling.",
+      "financial_assumptions": "Illustrative assumptions, not verified forecasts.",
+      "classification": "ML prediction; validate against the actual target market."
+    }
+  },
+  "financial_forecast": {
+    "industry": "EdTech",
+    "currency": "INR",
+    "scenarios": [
+      {
+        "stage": "MVP",
+        "monthly_revenue": 300000.0,
+        "monthly_fixed_cost": 110000.0,
+        "monthly_variable_cost": 72000.0,
+        "monthly_total_cost": 182000.0,
+        "monthly_profit": 118000.0,
+        "break_even_customers": 579,
+        "assumptions": {
+          "monthly_customers": 1200,
+          "revenue_per_customer": 250.0,
+          "fixed_cost": 110000.0,
+          "variable_cost_per_customer": 60.0
+        },
+        "source_type": "csv",
+        "warning": "Illustrative only; replace with validated assumptions."
+      },
+      {
+        "stage": "Early traction",
+        "monthly_revenue": 2700000.0,
+        "monthly_fixed_cost": 350000.0,
+        "monthly_variable_cost": 540000.0,
+        "monthly_total_cost": 890000.0,
+        "monthly_profit": 1810000.0,
+        "break_even_customers": 973,
+        "assumptions": {
+          "monthly_customers": 6000,
+          "revenue_per_customer": 450.0,
+          "fixed_cost": 350000.0,
+          "variable_cost_per_customer": 90.0
+        },
+        "source_type": "csv",
+        "warning": "Illustrative only; replace with validated assumptions."
+      }
+    ],
+    "data_note": "CSV-backed or illustrative assumptions. Illustrative projections are not verified financial forecasts."
+  },
+  "startup_success_analysis": {
+    "acquisition_probability": null,
+    "acquisition_percentage": null,
+    "outlook": "Not assessed",
+    "data_note": "This idea-stage form does not collect the verified funding and operating history needed for a historical acquisition estimate. No probability has been calculated."
+  },
+  "model_info": {
+    "model_type": "Logistic Regression (TF-IDF pipeline)",
+    "classes": [
+      "B2B",
+      "B2C"
+    ],
+    "validation_note": "Prototype trained on a small starter dataset. Classification scores are not calibrated measures of business success."
+  },
+  "analysis_scope": {
+    "market_data_source": "knowledge_base",
+    "market_data_is_live": false
+  }
+}

@@ -3,54 +3,53 @@ export interface Feature {
   title: string;
   description: string;
 }
-
-export const features = [
+export const features: Feature[] = [
   {
     id: 1,
-    title: "AI Market Research",
+    title: "Market Context",
     description:
-      "Analyze industry trends, market size, growth potential and customer demand within seconds.",
+      "Explore market descriptions, customer segments and common problems from the included knowledge base.",
   },
   {
     id: 2,
-    title: "Competitor Analysis",
+    title: "Competitor Categories",
     description:
-      "Compare competitors, pricing, positioning and identify opportunities in the market.",
+      "Study competitor types, strengths and weaknesses to plan your own research.",
   },
   {
     id: 3,
     title: "Customer Personas",
     description:
-      "Generate detailed personas with demographics, interests and buying behaviour.",
+      "Use illustrative persona templates as starting points for customer interviews.",
   },
   {
     id: 4,
-    title: "Business Model",
+    title: "Business Models",
     description:
-      "Create sustainable revenue streams and pricing strategies for your startup.",
+      "Compare revenue model advantages and challenges relevant to your idea.",
   },
   {
     id: 5,
-    title: "Financial Forecast",
+    title: "Financial Scenarios",
     description:
-      "Estimate costs, revenue projections and startup economics using AI.",
+      "Compare costs, revenue and break-even estimates under illustrative assumptions.",
   },
   {
     id: 6,
     title: "MVP Roadmap",
     description:
-      "Build a milestone-based roadmap to launch your product faster.",
+      "Adapt milestone templates into a practical product development plan.",
   },
   {
     id: 7,
-    title: "Pitch Deck Assistant",
+    title: "Saved Reports",
     description:
-      "Generate investor-ready pitch content backed by your startup analysis.",
+      "Keep analyses private to your account, reopen them, and export JSON or print to PDF.",
   },
   {
     id: 8,
-    title: "Launch Strategy",
+    title: "Launch Planning",
     description:
-      "Receive marketing, positioning and customer acquisition recommendations.",
+      "Explore positioning, channel and acquisition experiments to test before scaling.",
   },
 ];

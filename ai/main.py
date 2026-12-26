@@ -1,81 +1,45 @@
-import sys
+"""CLI entrypoint used exclusively by the authenticated Express API."""
 import json
-
-from fastapi import FastAPI, HTTPException
-
+import math
+import sys
+from functools import lru_cache
 from services.analyzer import StartupAnalyzer
 
+@lru_cache(maxsize=1)
+def analyzer():
+    return StartupAnalyzer()
 
-# Vercel Python runtime requires a top-level application object.
-app = FastAPI(
-    title="FoundrAI AI Engine",
-    description="AI-powered startup analysis service",
-    version="1.0.0",
-)
+def sanitize(value):
+    if isinstance(value, dict):
+        return {str(key): sanitize(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [sanitize(item) for item in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
 
-
-def run_analysis(startup: dict):
-    """Shared startup analysis logic."""
-
-    analyzer = StartupAnalyzer()
-    result = analyzer.analyze(startup)
-
-    return result
-
-
-@app.get("/")
-def health_check():
-    return {
-        "success": True,
-        "message": "FoundrAI AI Engine is running"
-    }
-
-
-@app.post("/analyze")
-def analyze_endpoint(startup: dict):
-
-    try:
-        result = run_analysis(startup)
-        return result
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=str(e)
-        )
-
+def run_analysis(startup):
+    if not isinstance(startup, dict) or not isinstance(startup.get("idea"), str) or len(startup["idea"].strip()) < 20:
+        raise ValueError("Provide a startup idea of at least 20 characters.")
+    if not isinstance(startup.get("industry"), str) or not startup["industry"].strip():
+        raise ValueError("Provide an industry.")
+    return sanitize(analyzer().analyze(startup))
 
 def main():
     try:
-        print("STEP 1: Reading startup input", file=sys.stderr, flush=True)
-
-        input_data = sys.stdin.read()
-        startup = json.loads(input_data)
-
-        print("STEP 2: Initializing StartupAnalyzer", file=sys.stderr, flush=True)
-
-        analyzer = StartupAnalyzer()
-
-        print("STEP 3: StartupAnalyzer initialized", file=sys.stderr, flush=True)
-
-        result = analyzer.analyze(startup)
-
-        print("STEP 4: Analysis completed", file=sys.stderr, flush=True)
-
-        print(json.dumps(result, default=str))
-
-    except Exception as e:
-        print(f"PYTHON ERROR: {e}", file=sys.stderr, flush=True)
-
-        print(
-            json.dumps({
-                "success": False,
-                "error": str(e)
-            })
-        )
-
+        if "--health" in sys.argv:
+            analyzer()
+            result = {"success": True, "ready": True}
+        else:
+            raw = sys.stdin.read(65537)
+            if len(raw.encode("utf-8")) > 65536:
+                raise ValueError("Startup input exceeds the limit.")
+            result = run_analysis(json.loads(raw))
+        print(json.dumps(result, allow_nan=False, default=str))
+    except Exception as error:
+        print(type(error).__name__ + ": analysis engine failed", file=sys.stderr)
+        print(json.dumps({"success": False, "error": "The analysis engine could not complete this request."}))
         sys.exit(1)
-
 
 if __name__ == "__main__":
     main()

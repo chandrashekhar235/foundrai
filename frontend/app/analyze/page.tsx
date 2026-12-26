@@ -2,6 +2,7 @@
 
 import {
   useState,
+  useEffect,
   type ChangeEvent,
   type FormEvent,
   type ReactNode,
@@ -17,6 +18,8 @@ import {
   Legend,
 } from "recharts";
 import Navbar from "@/components/layout/Navbar";
+import RequireAuth from "@/components/auth/RequireAuth";
+import api, { apiError } from "@/lib/axios";
 
 type StartupData = {
   startupName?: string;
@@ -60,7 +63,7 @@ type FinancialScenario = {
   monthly_variable_cost: number;
   monthly_total_cost: number;
   monthly_profit: number;
-  break_even_customers: number;
+  break_even_customers: number | null;
 };
 
 type FinancialForecast = {
@@ -86,6 +89,11 @@ type AnalysisResult = {
   knowledge_insights?: KnowledgeItem[];
   retrieved_knowledge?: KnowledgeItem[];
   financial_forecast?: FinancialForecast;
+  startup_success_analysis?: {
+    acquisition_percentage?: number | null;
+    outlook?: string;
+    data_note?: string;
+  };
   planning_insights?: {
     customer_personas?: GenericRecord[];
     mvp_roadmap_templates?: GenericRecord[];
@@ -124,8 +132,7 @@ function formatValue(value: unknown): string {
     return (
       Object.entries(value as GenericRecord)
         .filter(
-          ([, entry]) =>
-            entry !== null && entry !== undefined && entry !== ""
+          ([, entry]) => entry !== null && entry !== undefined && entry !== "",
         )
         .map(([key, entry]) => `${humanize(key)}: ${formatValue(entry)}`)
         .join(" · ") || "Not provided"
@@ -152,9 +159,7 @@ function Panel({
         </p>
       )}
 
-      <h3 className={`${eyebrow ? "mt-2" : ""} text-2xl font-bold`}>
-        {title}
-      </h3>
+      <h3 className={`${eyebrow ? "mt-2" : ""} text-2xl font-bold`}>{title}</h3>
 
       <div className="mt-6">{children}</div>
     </section>
@@ -192,13 +197,11 @@ function RecordCards({
         const preferredTitle = titleKeys
           .map((key) => record[key])
           .find(
-            (value) =>
-              typeof value === "string" && value.trim().length > 0
+            (value) => typeof value === "string" && value.trim().length > 0,
           );
 
         const entries = Object.entries(record).filter(
-          ([, value]) =>
-            value !== null && value !== undefined && value !== ""
+          ([, value]) => value !== null && value !== undefined && value !== "",
         );
 
         return (
@@ -245,11 +248,7 @@ function RecordCards({
   );
 }
 
-function FinancialCharts({
-  forecast,
-}: {
-  forecast?: FinancialForecast;
-}) {
+function FinancialCharts({ forecast }: { forecast?: FinancialForecast }) {
   const scenarios = forecast?.scenarios ?? [];
 
   const formatINR = (value: number) =>
@@ -343,21 +342,9 @@ function FinancialCharts({
                 }}
               />
               <Legend />
-              <Bar
-                dataKey="Revenue"
-                fill="#3b82f6"
-                radius={[5, 5, 0, 0]}
-              />
-              <Bar
-                dataKey="Costs"
-                fill="#f59e0b"
-                radius={[5, 5, 0, 0]}
-              />
-              <Bar
-                dataKey="Profit"
-                fill="#10b981"
-                radius={[5, 5, 0, 0]}
-              />
+              <Bar dataKey="Revenue" fill="#3b82f6" radius={[5, 5, 0, 0]} />
+              <Bar dataKey="Costs" fill="#f59e0b" radius={[5, 5, 0, 0]} />
+              <Bar dataKey="Profit" fill="#10b981" radius={[5, 5, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -376,7 +363,8 @@ function MvpRoadmap({ records }: { records?: GenericRecord[] }) {
     return (
       <p className="rounded-xl border border-dashed border-zinc-700 p-4 text-sm text-zinc-400">
         No MVP roadmap templates were returned. Check whether
-        mvp_roadmap_templates.csv exists, contains data, and is loaded by the AI service.
+        mvp_roadmap_templates.csv exists, contains data, and is loaded by the AI
+        service.
       </p>
     );
   }
@@ -420,7 +408,7 @@ function MvpRoadmap({ records }: { records?: GenericRecord[] }) {
   );
 }
 
-export default function AnalyzePage() {
+function AnalyzeContent() {
   const [formData, setFormData] = useState({
     startupName: "",
     idea: "",
@@ -435,11 +423,48 @@ export default function AnalyzePage() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [savedId, setSavedId] = useState("");
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("id");
+    if (!id) return;
+    const controller = new AbortController();
+    api
+      .get(`/api/analyses/${encodeURIComponent(id)}`, {
+        signal: controller.signal,
+      })
+      .then((response) => {
+        const saved = response.data.analysis;
+        setResult(saved.result);
+        setSavedId(saved.id);
+        setFormData(
+          (previous) =>
+            Object.fromEntries(
+              Object.keys(previous).map((key) => [
+                key,
+                String(saved.input[key] || ""),
+              ]),
+            ) as typeof previous,
+        );
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setError(apiError(error));
+      });
+    return () => controller.abort();
+  }, []);
+  const downloadReport = () => {
+    if (!result) return;
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }),
+    );
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${(formData.startupName || "startup").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-report.json`;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   const handleChange = (
-    e: ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) => {
     setFormData((previous) => ({
       ...previous,
@@ -447,83 +472,30 @@ export default function AnalyzePage() {
     }));
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setLoading(true);
     setError("");
     setResult(null);
-
+    setSavedId("");
     try {
-      // Normalize base URL: strip trailing "/api" so the appended path
-      // always results in exactly one "/api" in the final URL (e.g.
-      // https://backend/api/analyze, not https://backend/api/api/analyze).
-      const apiBase = (
-        process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001"
-      ).replace(/\/api$/, "");
-
-      const response = await fetch(
-        `${apiBase}/api/analyze`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(formData),
-        }
+      const response = await api.post("/api/analyze", formData);
+      if (!response.data.success || !response.data.data)
+        throw new Error("Invalid analysis response");
+      setResult(response.data.data);
+      setSavedId(response.data.id);
+      window.history.replaceState(
+        null,
+        "",
+        `/analyze?id=${encodeURIComponent(response.data.id)}`,
       );
-
-      // Robust JSON parsing: verify ok status and content-type before calling json()
-      if (!response.ok) {
-        const text = await response.text();
-        throw new Error(
-          `Analysis failed (${response.status} ${response.statusText}): ${text}`
-        );
-      }
-
-      // Only attempt JSON parse when content-type indicates JSON
-      const contentType = response.headers.get("content-type");
-      if (!contentType || !contentType.includes("application/json")) {
-        const text = await response.text();
-        throw new Error(
-          `Analysis failed: unexpected response format (expected JSON, got: ${text.slice(
-            0,
-            200
-          )})`
-        );
-      }
-
-      const data = await response.json();
-
-      if (!data.error && !data.success) {
-        throw new Error("Analysis failed: unexpected response structure");
-      }
-
-      const payload = data.data ?? data;
-
-      if (!payload || typeof payload !== "object") {
-        throw new Error(
-          "The analysis service returned an invalid response."
-        );
-      }
-
-      console.log("FoundrAI Result:", payload);
-      setResult(payload as AnalysisResult);
-    } catch (err) {
-      console.error("Error analyzing startup:", err);
-
-      // Show clear message when the server is unreachable
-      if (err instanceof TypeError && err.message.includes("Failed to fetch")) {
-        setError("Can't reach the analysis server. Please make sure the backend is running.");
-      } else if (err instanceof TypeError && err.message.includes("couldn't connect")) {
-        setError("Can't reach the analysis server. Please make sure the backend is running.");
-      } else {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Something went wrong"
-        );
-      }
+    } catch (error) {
+      setError(
+        apiError(
+          error,
+          "Your analysis could not be completed. Please try again.",
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -534,7 +506,7 @@ export default function AnalyzePage() {
 
   const knowledgeItems = result?.knowledge_insights?.length
     ? result.knowledge_insights
-    : result?.retrieved_knowledge ?? [];
+    : (result?.retrieved_knowledge ?? []);
 
   const submittedValue = (key: keyof typeof formData) =>
     String(startup[key] ?? formData[key] ?? "");
@@ -557,8 +529,8 @@ export default function AnalyzePage() {
             </h1>
 
             <p className="mx-auto mt-4 max-w-2xl text-lg leading-8 text-zinc-400">
-              Share your idea and business context to generate a
-              structured preliminary analysis.
+              Share your idea and business context to generate a structured
+              preliminary analysis.
             </p>
           </div>
 
@@ -566,13 +538,10 @@ export default function AnalyzePage() {
 
           <form
             onSubmit={handleSubmit}
-            className="space-y-8 rounded-3xl border border-zinc-800 bg-[#111827] p-5 sm:p-8"
+            className="analysis-input space-y-8 rounded-3xl border border-zinc-800 bg-[#111827] p-5 sm:p-8"
           >
             <div>
-              <label
-                htmlFor="startupName"
-                className="mb-2 block font-semibold"
-              >
+              <label htmlFor="startupName" className="mb-2 block font-semibold">
                 Startup Name
               </label>
 
@@ -590,10 +559,7 @@ export default function AnalyzePage() {
             </div>
 
             <div>
-              <label
-                htmlFor="idea"
-                className="mb-2 block font-semibold"
-              >
+              <label htmlFor="idea" className="mb-2 block font-semibold">
                 Describe your startup idea
               </label>
 
@@ -611,10 +577,7 @@ export default function AnalyzePage() {
             </div>
 
             <div>
-              <label
-                htmlFor="industry"
-                className="mb-2 block font-semibold"
-              >
+              <label htmlFor="industry" className="mb-2 block font-semibold">
                 Industry
               </label>
 
@@ -627,13 +590,18 @@ export default function AnalyzePage() {
                 required
               >
                 <option value="">Select industry</option>
-                <option value="technology">Technology</option>
-                <option value="fintech">FinTech</option>
-                <option value="healthcare">Healthcare</option>
-                <option value="education">Education</option>
-                <option value="ecommerce">E-Commerce</option>
-                <option value="saas">SaaS</option>
-                <option value="other">Other</option>
+                <option value="SaaS">Software as a Service</option>
+                <option value="FinTech">Financial Technology</option>
+                <option value="HealthTech">Healthcare</option>
+                <option value="EdTech">Education</option>
+                <option value="RetailTech">E-Commerce and Retail</option>
+                <option value="AgriTech">Agriculture</option>
+                <option value="ClimateTech">Climate Technology</option>
+                <option value="Cybersecurity">Cybersecurity</option>
+                <option value="FoodTech">Food Technology</option>
+                <option value="HRTech">Human Resources</option>
+                <option value="LogisticsTech">Logistics</option>
+                <option value="PropTech">Property Technology</option>
               </select>
             </div>
 
@@ -659,10 +627,7 @@ export default function AnalyzePage() {
             </div>
 
             <div>
-              <label
-                htmlFor="location"
-                className="mb-2 block font-semibold"
-              >
+              <label htmlFor="location" className="mb-2 block font-semibold">
                 Target Market / Location
               </label>
 
@@ -680,10 +645,7 @@ export default function AnalyzePage() {
             </div>
 
             <div>
-              <label
-                htmlFor="problem"
-                className="mb-2 block font-semibold"
-              >
+              <label htmlFor="problem" className="mb-2 block font-semibold">
                 What problem are you solving?
               </label>
 
@@ -701,10 +663,7 @@ export default function AnalyzePage() {
             </div>
 
             <div>
-              <label
-                htmlFor="solution"
-                className="mb-2 block font-semibold"
-              >
+              <label htmlFor="solution" className="mb-2 block font-semibold">
                 What is your solution?
               </label>
 
@@ -756,19 +715,35 @@ export default function AnalyzePage() {
               disabled={loading}
               className="w-full rounded-xl bg-blue-600 px-6 py-4 text-lg font-bold transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {loading
-                ? "Analyzing your startup..."
-                : "Analyze My Startup →"}
+              {loading ? "Analyzing your startup..." : "Analyze My Startup →"}
             </button>
           </form>
 
           {/* Analysis results */}
 
           {result && (
-            <section
-              className="mt-12 space-y-6"
-              aria-live="polite"
-            >
+            <div className="report-actions mt-10 flex flex-wrap items-center gap-4">
+              <span className="text-sm text-emerald-300">
+                {savedId ? "Saved to your dashboard" : "Analysis complete"}
+              </span>
+              <button
+                type="button"
+                onClick={downloadReport}
+                className="rounded-xl border border-zinc-700 px-4 py-2 text-sm"
+              >
+                Download JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="rounded-xl border border-zinc-700 px-4 py-2 text-sm"
+              >
+                Print / Save PDF
+              </button>
+            </div>
+          )}
+          {result && (
+            <section className="mt-12 space-y-6" aria-live="polite">
               {/* Main result */}
 
               <div className="rounded-3xl border border-zinc-800 bg-[#111827] p-6 sm:p-8">
@@ -777,9 +752,7 @@ export default function AnalyzePage() {
                 </p>
 
                 <h2 className="text-3xl font-bold sm:text-4xl">
-                  {String(
-                    startup.startupName ?? formData.startupName
-                  )}
+                  {String(startup.startupName ?? formData.startupName)}
                 </h2>
 
                 <p className="mt-3 whitespace-pre-wrap leading-7 text-zinc-300">
@@ -788,18 +761,13 @@ export default function AnalyzePage() {
 
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   <span className="rounded-full bg-blue-500/10 px-4 py-2 font-semibold text-blue-400">
-                    {result.classification ??
-                      "Classification unavailable"}
+                    {result.classification ?? "Classification unavailable"}
                   </span>
 
-                  {typeof result.classification_confidence ===
-                    "number" && (
+                  {typeof result.classification_confidence === "number" && (
                     <span className="text-sm text-zinc-400">
                       Model confidence:{" "}
-                      {(
-                        result.classification_confidence * 100
-                      ).toFixed(1)}
-                      %
+                      {(result.classification_confidence * 100).toFixed(1)}%
                       {result.classification_confidence_label
                         ? ` · ${result.classification_confidence_label}`
                         : ""}
@@ -810,33 +778,16 @@ export default function AnalyzePage() {
 
               {/* Detailed startup summary */}
 
-              <Panel
-                title="Startup Summary"
-                eyebrow="Your submitted idea"
-              >
+              <Panel title="Startup Summary" eyebrow="Your submitted idea">
                 <div className="grid gap-4 sm:grid-cols-2">
                   {[
                     ["Industry", submittedValue("industry")],
-                    [
-                      "Target customer",
-                      submittedValue("targetCustomer"),
-                    ],
-                    [
-                      "Target market / location",
-                      submittedValue("location"),
-                    ],
-                    [
-                      "Business model",
-                      submittedValue("businessModel"),
-                    ],
+                    ["Target customer", submittedValue("targetCustomer")],
+                    ["Target market / location", submittedValue("location")],
+                    ["Business model", submittedValue("businessModel")],
                   ].map(([label, value]) => (
-                    <div
-                      key={label}
-                      className="rounded-xl bg-[#0A0A0A] p-4"
-                    >
-                      <p className="text-sm text-zinc-500">
-                        {label}
-                      </p>
+                    <div key={label} className="rounded-xl bg-[#0A0A0A] p-4">
+                      <p className="text-sm text-zinc-500">{label}</p>
                       <p className="mt-1 break-words font-semibold">
                         {value || "Not provided"}
                       </p>
@@ -846,22 +797,11 @@ export default function AnalyzePage() {
 
                 <div className="mt-4 grid gap-4">
                   {[
-                    [
-                      "Problem",
-                      submittedValue("problem"),
-                    ],
-                    [
-                      "Proposed solution",
-                      submittedValue("solution"),
-                    ],
+                    ["Problem", submittedValue("problem")],
+                    ["Proposed solution", submittedValue("solution")],
                   ].map(([label, value]) => (
-                    <div
-                      key={label}
-                      className="rounded-xl bg-[#0A0A0A] p-4"
-                    >
-                      <p className="text-sm text-zinc-500">
-                        {label}
-                      </p>
+                    <div key={label} className="rounded-xl bg-[#0A0A0A] p-4">
+                      <p className="text-sm text-zinc-500">{label}</p>
                       <p className="mt-2 whitespace-pre-wrap leading-7 text-zinc-200">
                         {value || "Not provided"}
                       </p>
@@ -873,14 +813,9 @@ export default function AnalyzePage() {
               {/* Market overview */}
 
               {result.market_analysis && (
-                <Panel
-                  title="Market Overview"
-                  eyebrow="Knowledge-base context"
-                >
+                <Panel title="Market Overview" eyebrow="Knowledge-base context">
                   <p className="leading-7 text-zinc-300">
-                    {formatValue(
-                      result.market_analysis.description
-                    )}
+                    {formatValue(result.market_analysis.description)}
                   </p>
 
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -890,8 +825,7 @@ export default function AnalyzePage() {
                       "common_problems",
                       "common_business_models",
                     ].map((key) => {
-                      const value =
-                        result.market_analysis?.[key];
+                      const value = result.market_analysis?.[key];
 
                       if (
                         value === undefined ||
@@ -902,10 +836,7 @@ export default function AnalyzePage() {
                       }
 
                       return (
-                        <div
-                          key={key}
-                          className="rounded-xl bg-[#0A0A0A] p-4"
-                        >
+                        <div key={key} className="rounded-xl bg-[#0A0A0A] p-4">
                           <p className="text-sm text-zinc-500">
                             {humanize(key)}
                           </p>
@@ -918,8 +849,8 @@ export default function AnalyzePage() {
                   </div>
 
                   <p className="mt-4 text-xs text-zinc-500">
-                    This section uses the current knowledge base,
-                    not live market research.
+                    This section uses the current knowledge base, not live
+                    market research.
                   </p>
                 </Panel>
               )}
@@ -932,21 +863,18 @@ export default function AnalyzePage() {
                   eyebrow="Revenue model"
                 >
                   <div className="grid gap-4 sm:grid-cols-2">
-                    {Object.entries(
-                      result.business_model_fit
-                    ).map(([key, value]) => (
-                      <div
-                        key={key}
-                        className="rounded-xl bg-[#0A0A0A] p-4"
-                      >
-                        <p className="text-sm text-zinc-500">
-                          {humanize(key)}
-                        </p>
-                        <p className="mt-2 leading-6 text-zinc-200">
-                          {formatValue(value)}
-                        </p>
-                      </div>
-                    ))}
+                    {Object.entries(result.business_model_fit).map(
+                      ([key, value]) => (
+                        <div key={key} className="rounded-xl bg-[#0A0A0A] p-4">
+                          <p className="text-sm text-zinc-500">
+                            {humanize(key)}
+                          </p>
+                          <p className="mt-2 leading-6 text-zinc-200">
+                            {formatValue(value)}
+                          </p>
+                        </div>
+                      ),
+                    )}
                   </div>
                 </Panel>
               )}
@@ -966,9 +894,7 @@ export default function AnalyzePage() {
                     {result.strengths?.length ? (
                       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-zinc-300">
                         {result.strengths.map((item, index) => (
-                          <li key={`${item}-${index}`}>
-                            {item}
-                          </li>
+                          <li key={`${item}-${index}`}>{item}</li>
                         ))}
                       </ul>
                     ) : (
@@ -986,15 +912,13 @@ export default function AnalyzePage() {
                     {result.weaknesses?.length ? (
                       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-zinc-300">
                         {result.weaknesses.map((item, index) => (
-                          <li key={`${item}-${index}`}>
-                            {item}
-                          </li>
+                          <li key={`${item}-${index}`}>{item}</li>
                         ))}
                       </ul>
                     ) : (
                       <p className="mt-3 text-sm text-zinc-500">
-                        No weaknesses were returned. This does not
-                        mean there are no risks.
+                        No weaknesses were returned. This does not mean there
+                        are no risks.
                       </p>
                     )}
                   </div>
@@ -1003,36 +927,31 @@ export default function AnalyzePage() {
 
               {/* Risks */}
 
-              <Panel
-                title="Risks to Validate"
-                eyebrow="Potential risks"
-              >
+              <Panel title="Risks to Validate" eyebrow="Potential risks">
                 {result.risk_assessment?.length ? (
                   <div className="grid gap-3">
-                    {result.risk_assessment.map(
-                      (item, index) => (
-                        <article
-                          key={`${item.risk ?? "risk"}-${index}`}
-                          className="rounded-xl border border-zinc-800 bg-[#0A0A0A] p-4"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h4 className="font-semibold">
-                              {item.risk ?? "Potential risk"}
-                            </h4>
+                    {result.risk_assessment.map((item, index) => (
+                      <article
+                        key={`${item.risk ?? "risk"}-${index}`}
+                        className="rounded-xl border border-zinc-800 bg-[#0A0A0A] p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="font-semibold">
+                            {item.risk ?? "Potential risk"}
+                          </h4>
 
-                            <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase text-amber-300">
-                              {item.severity ?? "Unrated"}
-                            </span>
-                          </div>
+                          <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase text-amber-300">
+                            {item.severity ?? "Unrated"}
+                          </span>
+                        </div>
 
-                          {item.source && (
-                            <p className="mt-2 text-xs text-zinc-500">
-                              Source: {humanize(item.source)}
-                            </p>
-                          )}
-                        </article>
-                      )
-                    )}
+                        {item.source && (
+                          <p className="mt-2 text-xs text-zinc-500">
+                            Source: {humanize(item.source)}
+                          </p>
+                        )}
+                      </article>
+                    ))}
                   </div>
                 ) : (
                   <p className="text-sm text-zinc-400">
@@ -1043,62 +962,53 @@ export default function AnalyzePage() {
 
               {/* Recommendations */}
 
-         { /*    <Panel
-                title="Recommended Next Steps"
-                eyebrow="Action plan"
-              >
+              <Panel title="Recommended Next Steps" eyebrow="Action plan">
                 {result.recommendations?.length ? (
                   <div className="grid gap-4">
-                    {result.recommendations.map(
-                      (item, index) => (
-                        <article
-                          key={`${item.title ?? "recommendation"}-${index}`}
-                          className="rounded-2xl border border-zinc-800 bg-[#0A0A0A] p-5"
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <h4 className="text-lg font-semibold">
-                              {item.title ??
-                                `Recommendation ${index + 1}`}
-                            </h4>
+                    {result.recommendations.map((item, index) => (
+                      <article
+                        key={`${item.title ?? "recommendation"}-${index}`}
+                        className="rounded-2xl border border-zinc-800 bg-[#0A0A0A] p-5"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <h4 className="text-lg font-semibold">
+                            {item.title ?? `Recommendation ${index + 1}`}
+                          </h4>
 
-                            <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs font-semibold uppercase text-blue-300">
-                              {item.priority ?? "Suggested"}{" "}
-                              priority
-                            </span>
-                          </div>
+                          <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs font-semibold uppercase text-blue-300">
+                            {item.priority ?? "Suggested"} priority
+                          </span>
+                        </div>
 
-                          {item.description && (
-                            <p className="mt-3 leading-7 text-zinc-300">
-                              {item.description}
-                            </p>
+                        {item.description && (
+                          <p className="mt-3 leading-7 text-zinc-300">
+                            {item.description}
+                          </p>
+                        )}
+
+                        <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                          {item.timeline && (
+                            <div>
+                              <p className="text-zinc-500">Timeline</p>
+                              <p className="mt-1 text-zinc-200">
+                                {item.timeline}
+                              </p>
+                            </div>
                           )}
 
-                          <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                            {item.timeline && (
-                              <div>
-                                <p className="text-zinc-500">
-                                  Timeline
-                                </p>
-                                <p className="mt-1 text-zinc-200">
-                                  {item.timeline}
-                                </p>
-                              </div>
-                            )}
-
-                            {item.key_metrics && (
-                              <div>
-                                <p className="text-zinc-500">
-                                  Measure success with
-                                </p>
-                                <p className="mt-1 text-zinc-200">
-                                  {item.key_metrics}
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                        </article>
-                      )
-                    )}
+                          {item.key_metrics && (
+                            <div>
+                              <p className="text-zinc-500">
+                                Measure success with
+                              </p>
+                              <p className="mt-1 text-zinc-200">
+                                {item.key_metrics}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </article>
+                    ))}
                   </div>
                 ) : (
                   <p className="text-sm text-zinc-400">
@@ -1106,31 +1016,58 @@ export default function AnalyzePage() {
                   </p>
                 )}
               </Panel>
-              */}
 
+              <Panel title="Customer Personas" eyebrow="Interview hypotheses">
+                <RecordCards
+                  records={planning?.customer_personas}
+                  emptyText="No persona templates were found."
+                />
+                <p className="mt-4 text-sm text-zinc-400">
+                  {planning?.data_notes?.customer_personas}
+                </p>
+              </Panel>
+              <Panel title="Launch Strategy" eyebrow="Channels to test">
+                <RecordCards
+                  records={planning?.launch_strategy_templates}
+                  emptyText="No launch templates were found."
+                />
+                <p className="mt-4 text-sm text-zinc-400">
+                  {planning?.data_notes?.launch_strategies}
+                </p>
+              </Panel>
+              <Panel
+                title="Model and Data Scope"
+                eyebrow="How to use this report"
+              >
+                <p className="leading-7 text-zinc-300">
+                  {String(
+                    result.model_info?.validation_note ||
+                      "Use this preliminary report to guide research and customer interviews.",
+                  )}
+                </p>
+                <p className="mt-4 leading-7 text-zinc-400">
+                  {result.startup_success_analysis?.data_note}
+                </p>
+                <p className="mt-4 text-sm text-zinc-400">
+                  Market and competitor records come from the included knowledge
+                  base. Financial scenarios use illustrative assumptions.
+                </p>
+              </Panel>
               {/* MVP roadmap */}
 
-              <Panel
-                title="MVP Roadmap"
-                eyebrow="Product development plan"
-              >
+              <Panel title="MVP Roadmap" eyebrow="Product development plan">
                 <p className="mb-5 text-sm leading-6 text-zinc-400">
-                  These roadmap items are based on the planning
-                  templates returned by your backend. Adapt them to
-                  your actual startup and validate the priorities.
+                  These roadmap items are based on the planning templates
+                  returned by your backend. Adapt them to your actual startup
+                  and validate the priorities.
                 </p>
 
                 <MvpRoadmap records={planning?.mvp_roadmap_templates} />
               </Panel>
 
-             =
-
               {/* Financial assumptions */}
 
-              <Panel
-                title="Financial Assumptions"
-                eyebrow="Illustrative only"
-              >
+              <Panel title="Financial Assumptions" eyebrow="Illustrative only">
                 <FinancialCharts forecast={result.financial_forecast} />
 
                 <RecordCards
@@ -1152,9 +1089,8 @@ export default function AnalyzePage() {
                 eyebrow="Knowledge-base records"
               >
                 <p className="mb-5 text-sm leading-6 text-zinc-400">
-                  These records come from your current dataset.
-                  Generic categories are not necessarily verified,
-                  named competitors.
+                  These records come from your current dataset. Generic
+                  categories are not necessarily verified, named competitors.
                 </p>
 
                 <RecordCards
@@ -1165,10 +1101,7 @@ export default function AnalyzePage() {
 
               {/* Retrieved knowledge */}
 
-              <Panel
-                title="Retrieved Knowledge"
-                eyebrow="Supporting context"
-              >
+              <Panel title="Retrieved Knowledge" eyebrow="Supporting context">
                 {knowledgeItems.length ? (
                   <div className="grid gap-4">
                     {knowledgeItems.map((item, index) => (
@@ -1179,11 +1112,7 @@ export default function AnalyzePage() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs font-semibold uppercase text-blue-300">
                             {humanize(
-                              String(
-                                item.type ??
-                                  item.source ??
-                                  "knowledge"
-                              )
+                              String(item.type ?? item.source ?? "knowledge"),
                             )}
                           </span>
 
@@ -1214,5 +1143,12 @@ export default function AnalyzePage() {
         </div>
       </main>
     </>
+  );
+}
+export default function AnalyzePage() {
+  return (
+    <RequireAuth>
+      <AnalyzeContent />
+    </RequireAuth>
   );
 }

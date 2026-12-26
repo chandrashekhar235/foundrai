@@ -1,26 +1,62 @@
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: foundrai
+      POSTGRES_USER: foundrai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
+    volumes:
+      - foundrai-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U foundrai -d foundrai"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
   backend:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: foundrai-backend
-    env_file:
-      - ./backend/express/.env.docker
     environment:
+      NODE_ENV: development
       PORT: "10000"
-      PYTHON_PATH: python
+      PYTHON_PATH: /opt/venv/bin/python
+      DATABASE_URL: postgresql://foundrai:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/foundrai
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env}
+      FRONTEND_URL: http://localhost:3000
+      GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
+      MAIL_MODE: file
+      AI_CONCURRENCY: "1"
     ports:
-      - "5001:10000"
+      - "127.0.0.1:5001:10000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:10000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 5
     restart: unless-stopped
-
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
-    container_name: foundrai-frontend
+      args:
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
+    environment:
+      BACKEND_URL: http://backend:10000
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     restart: unless-stopped
-
+volumes:
+  foundrai-postgres:

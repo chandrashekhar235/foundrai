@@ -4,76 +4,33 @@ export interface WorkflowStep {
   description: string;
   duration: string;
 }
-
 export const workflowSteps: WorkflowStep[] = [
   {
     id: 1,
-    title: "Startup Idea",
+    title: "Describe your idea",
     description:
-      "Describe your startup idea in plain English. FoundrAI understands your business before beginning the analysis.",
-    duration: "15 sec",
+      "Share your problem, solution, audience, industry and business model.",
+    duration: "Add context",
   },
   {
     id: 2,
-    title: "Market Research",
+    title: "Explore the report",
     description:
-      "Analyze industry trends, market size, growth opportunities and demand using AI-powered research.",
-    duration: "30 sec",
+      "Review classification, market context, competitor categories and business model tradeoffs.",
+    duration: "Generate",
   },
   {
     id: 3,
-    title: "Competitor Analysis",
+    title: "Plan your experiments",
     description:
-      "Identify direct and indirect competitors, compare products, pricing and discover market gaps.",
-    duration: "25 sec",
+      "Adapt persona, MVP and launch templates into customer interviews and small tests.",
+    duration: "Validate",
   },
   {
     id: 4,
-    title: "Customer Pain Points",
+    title: "Save and revisit",
     description:
-      "Discover the real problems customers face and validate whether your solution solves them.",
-    duration: "20 sec",
-  },
-  {
-    id: 5,
-    title: "Customer Persona",
-    description:
-      "Generate detailed customer personas including demographics, behaviour and buying intent.",
-    duration: "20 sec",
-  },
-  {
-    id: 6,
-    title: "Business Model",
-    description:
-      "Create revenue streams, pricing strategy and monetization opportunities tailored to your startup.",
-    duration: "20 sec",
-  },
-  {
-    id: 7,
-    title: "MVP Roadmap",
-    description:
-      "Generate a step-by-step roadmap to build your MVP with prioritized milestones.",
-    duration: "25 sec",
-  },
-  {
-    id: 8,
-    title: "Go-To-Market Strategy",
-    description:
-      "Plan marketing channels, positioning and customer acquisition strategy.",
-    duration: "30 sec",
-  },
-  {
-    id: 9,
-    title: "Investor Readiness",
-    description:
-      "Prepare validation, business insights and investor-ready documentation.",
-    duration: "20 sec",
-  },
-  {
-    id: 10,
-    title: "Launch",
-    description:
-      "Everything is combined into one actionable startup blueprint ready for execution.",
-    duration: "Ready",
+      "Your report is saved to your dashboard. Reopen it or export it for your next planning session.",
+    duration: "Continue",
   },
 ];

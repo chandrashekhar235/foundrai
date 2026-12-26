@@ -1,145 +1,76 @@
-import express from "express";
-import { spawn } from "child_process";
-import path from "path";
-
-const router = express.Router();
-
-router.post("/", (req, res) => {
-    const startup = req.body;
-
-    if (!startup) {
-        return res.status(400).json({
-            success: false,
-            error: "Startup data is required",
+import { Router } from "express";
+import { requireAuth } from "../middleware/auth";
+import { rateLimit } from "../middleware/rate-limit";
+import { AnalysisError, runAI } from "../services/ai";
+import prisma from "../config/prisma";
+import type { Prisma } from "../../generated/client";
+const router = Router();
+router.use(requireAuth);
+router.post("/", rateLimit(20, 60 * 60 * 1000), async (req, res) => {
+  const fields: Record<string, [number, number]> = {
+    startupName: [2, 100],
+    idea: [20, 5000],
+    industry: [2, 100],
+    targetCustomer: [5, 500],
+    location: [2, 200],
+    problem: [10, 3000],
+    solution: [10, 3000],
+    businessModel: [2, 500],
+  };
+  if (!req.body || typeof req.body !== "object" || Array.isArray(req.body))
+    return res
+      .status(400)
+      .json({ success: false, error: "Startup details are required." });
+  const startup: Record<string, string> = {};
+  for (const [field, [min, max]] of Object.entries(fields)) {
+    const value: unknown = req.body[field];
+    if (
+      typeof value !== "string" ||
+      value.trim().length < min ||
+      value.trim().length > max
+    )
+      return res
+        .status(400)
+        .json({
+          success: false,
+          error: `Please provide ${field} (${min}–${max} characters).`,
         });
-    }
-
-    console.log("Starting FoundrAI analysis...");
-
-    /*
-     * Absolute path to the Python executable
-     *
-     * Your virtual environment is:
-     * foundrAi/.venv/
-     */
-   const pythonPath = process.env.PYTHON_PATH || "/Users/sahil/Documents/foundrAi/.venv/bin/python";
-    /*
-     * __dirname points to:
-     *
-     * foundrAi/backend/express/src/routes
-     *
-     * We need to reach:
-     *
-     * foundrAi/ai/main.py
-     */
-    const pythonScript = path.resolve(
-        __dirname,
-        "../../../../ai/main.py"
-    );
-
-    console.log("Python script:", pythonScript);
-
-    // Spawn Python process with a timeout (60 seconds)
-    const pythonProcess = spawn(pythonPath, [pythonScript], {
-    cwd: path.resolve(__dirname, "../../../../"),
-    env: {
-        ...process.env,
-        PYTHONUNBUFFERED: "1",
-    },
-});
-    let timeoutId: NodeJS.Timeout;
-    let timeoutResolved = false;
-
-    // Set timeout
-    const TIMEOUT_MS = 60000;
-    timeoutId = setTimeout(() => {
-        if (!timeoutResolved) {
-            console.log("Python analysis timeout - killing process");
-            pythonProcess.kill("SIGKILL");
-            pythonProcess.removeAllListeners();
-            if (!res.headersSent) {
-                return res.status(500).json({
-                    success: false,
-                    error: "AI analysis timed out after 60 seconds",
-                });
-            }
-        }
-    }, TIMEOUT_MS);
-
-    let output = "";
-    let errorOutput = "";
-
-    // Receive normal output from Python
-    pythonProcess.stdout.on("data", (data) => {
-        output += data.toString();
+    startup[field] = value.trim();
+  }
+  const abort = new AbortController();
+  const cancel = () => {
+    if (!res.writableEnded) abort.abort();
+  };
+  res.on("close", cancel);
+  try {
+    const result = await runAI(startup, false, abort.signal);
+    if (abort.signal.aborted) return;
+    const saved = await prisma.analysis.create({
+      data: {
+        userId: res.locals.user.id,
+        name: startup.startupName,
+        industry: startup.industry,
+        input: startup as Prisma.InputJsonValue,
+        result: result as Prisma.InputJsonValue,
+      },
+      select: { id: true },
     });
-
-    // Receive errors/warnings from Python
-    pythonProcess.stderr.on("data", (data) => {
-    const message = data.toString();
-
-    errorOutput += message;
-
-    console.log("[PYTHON]", message.trimEnd());
+    return res.json({ success: true, id: saved.id, data: result });
+  } catch (error) {
+    if (res.destroyed || res.headersSent) return;
+    const status = error instanceof AnalysisError ? error.status : 503;
+    if (status === 429) res.setHeader("Retry-After", "10");
+    return res
+      .status(status)
+      .json({
+        success: false,
+        error:
+          error instanceof AnalysisError
+            ? error.message
+            : "Your analysis could not be saved. Please try again.",
+      });
+  } finally {
+    res.off("close", cancel);
+  }
 });
-
-    // Send startup data to Python
-    pythonProcess.stdin.write(JSON.stringify(startup));
-    pythonProcess.stdin.end();
-
-    // Python process finished
-    pythonProcess.on("close", (code) => {
-        timeoutResolved = true;
-        clearTimeout(timeoutId);
-
-        console.log("Python process exited with code:", code);
-
-        if (code !== 0) {
-            console.error("Python error:", errorOutput);
-            if (!res.headersSent) {
-                return res.status(500).json({
-                    success: false,
-                    error: "AI analysis failed",
-                    details: errorOutput,
-                });
-            }
-            return;
-        }
-
-        try {
-            const result = JSON.parse(output);
-            console.log("FoundrAI analysis completed");
-            if (!res.headersSent) {
-                return res.json({
-                    success: true,
-                    data: result,
-                });
-            }
-        } catch (error) {
-            console.error("Could not parse Python response:", output);
-            if (!res.headersSent) {
-                return res.status(500).json({
-                    success: false,
-                    error: "Invalid response from AI",
-                    raw: output,
-                });
-            }
-        }
-    });
-
-    // Handle process errors
-    pythonProcess.on("error", (error) => {
-        timeoutResolved = true;
-        clearTimeout(timeoutId);
-        console.error("Python process error:", error);
-        if (!res.headersSent) {
-            return res.status(500).json({
-                success: false,
-                error: "Failed to start AI analysis",
-                details: error.message,
-            });
-        }
-    });
-});
-
 export default router;
