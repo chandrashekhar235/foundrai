@@ -1,213 +1,142 @@
-
+"""Topic-first retrieval over reference records with inspectable provenance."""
 import re
-from .industries import canonical_industry
-from typing import Any, Dict, List, Optional, Tuple
-
-from sklearn.feature_extraction.text import TfidfVectorizer
+from collections import Counter
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from .industries import canonical_industry, GROUPS
+from .knowledge_base import KnowledgeBase
 
-try:
-    from .knowledge_base import KnowledgeBase
-except ImportError:
-    from services.knowledge_base import KnowledgeBase
+GENERIC = set(ENGLISH_STOP_WORDS) | {
+    'startup', 'platform', 'product', 'solution', 'technology', 'app', 'application',
+    'online', 'digital', 'service', 'business', 'customer', 'user', 'company',
+    'help', 'provide', 'based', 'use', 'using', 'new', 'india', 'global',
+    'saas', 'edtech', 'healthtech', 'fintech', 'retailtech', 'agritech',
+    'need', 'problem', 'better', 'improve', 'create', 'build', 'offer', 'people',
+    'student', 'college', 'individual', 'professional', 'team', 'consumer', 'practical',
+}
 
+def topic_terms(text):
+    terms = []
+    for word in re.findall(r'[a-z][a-z0-9]+', str(text or '').lower()):
+        if word.endswith('ies') and len(word) > 5:
+            word = word[:-3] + 'y'
+        elif word.endswith('s') and not word.endswith(('ss', 'us')) and len(word) > 4:
+            word = word[:-1]
+        if word not in GENERIC and len(word) > 2:
+            terms.append(word)
+    return terms
 
 class KnowledgeRetriever:
-    MIN_SIMILARITY = 0.12
+    MIN_SIMILARITY = 0.10
+    TYPE_LABELS = {'market': 'Industry reference', 'competitor': 'Alternative category',
+                   'business_model': 'Revenue model reference', 'startup': 'Archived startup profile'}
 
-    INDUSTRY_ALIASES = [
-        {"edtech", "education technology", "educational technology"},
-        {"healthtech", "health technology", "healthcare technology"},
-        {"fintech", "financial technology", "financial services technology"},
-        {"agritech", "agricultural technology", "agriculture technology"},
-    ]
-
-    def __init__(self):
-        self.knowledge_base = KnowledgeBase()
-        self.documents = [
-            {**doc, "text": str(doc.get("text") or "").strip()}
-            for doc in self.knowledge_base.get_all_knowledge()
-            if str(doc.get("text") or "").strip()
-        ]
-        self.texts = [doc["text"] for doc in self.documents]
-
-        self.vectorizer = TfidfVectorizer(
-            stop_words="english",
-            ngram_range=(1, 2),
-            sublinear_tf=True,
-        )
-
-        self.vectors = (
-            self.vectorizer.fit_transform(self.texts)
-            if self.texts
-            else None
-        )
+    def __init__(self, knowledge_base=None):
+        self.knowledge_base = knowledge_base or KnowledgeBase()
+        self.documents = self.knowledge_base.get_all_knowledge()
+        self.vectorizer = TfidfVectorizer(analyzer=topic_terms, sublinear_tf=True, norm='l2')
+        self.vectors = self.vectorizer.fit_transform([doc['text'] for doc in self.documents]) if self.documents else None
 
     @staticmethod
-    def _normalize(value: Any) -> str:
-        value = str(value or "").lower().strip()
-        return re.sub(r"[^a-z0-9]+", " ", value).strip()
+    def _normalize(value):
+        return re.sub(r'[^a-z0-9]+', ' ', str(value or '').lower()).strip()
 
     @classmethod
-    def _same_industry(cls, requested: str, document: str) -> bool:
-        requested_norm = cls._normalize(canonical_industry(requested))
-        document_norm = cls._normalize(canonical_industry(document))
-        return bool(requested_norm and requested_norm == document_norm)
+    def _same_industry(cls, requested, document):
+        return cls._normalize(canonical_industry(requested)) == cls._normalize(canonical_industry(document))
 
-    def _document_industry(self, doc: Dict[str, Any]) -> Optional[str]:
-        # Prefer explicit metadata when available.
-        for key in ("industry", "sector"):
-            value = self._normalize(doc.get(key))
-            if value and value not in {"nan", "none", "unknown"}:
-                return str(doc[key]).strip()
+    @staticmethod
+    def _profile_industry(sector):
+        known = canonical_industry(sector)
+        if known in GROUPS:
+            return known
+        patterns = {
+            "EdTech": r"education|edutech|learning",
+            "HealthTech": r"health|medical|fitness|fit.tech|wellness",
+            "AgriTech": r"agri|farm",
+            "FinTech": r"financ|banking|fin.tech|insurance",
+            "FoodTech": r"food",
+            "ClimateTech": r"climate|renewable|clean.tech",
+        }
+        matches = [industry for industry, pattern in patterns.items() if re.search(pattern, str(sector), re.I)]
+        return matches[0] if len(matches) == 1 else None
 
-        text = doc.get("text", "")
-
-        # Example: "EdTech (B2C) — ..."
-        match = re.match(
-            r"^\s*([A-Za-z][A-Za-z0-9 &/-]{1,35})\s+\((?:B2B|B2C)\b",
-            text,
-            re.IGNORECASE,
-        )
-        if match:
-            return match.group(1).strip()
-
-        # Example: "Coding Education (EdTech industry) — ..."
-        match = re.search(
-            r"\(([^()]+?)\s+industry\)",
-            text,
-            re.IGNORECASE,
-        )
-        if match:
-            return match.group(1).strip()
-
-        # Example: "industry: HealthTech | segment_type: B2C ..."
-        match = re.search(
-            r"\bindustry\s*:\s*([^|,.;]+)",
-            text,
-            re.IGNORECASE,
-        )
-        if match:
-            return match.group(1).strip()
-
-        return None
-
-    def _rank(
-        self,
-        query: str,
-        top_k: int,
-        industry: Optional[str] = None,
-        business_model: Optional[str] = None,
-        min_similarity: float = 0.0,
-    ) -> List[Dict[str, Any]]:
+    def _rank(self, query, top_k, industry=None, business_model=None, min_similarity=0.10, segment=None, anchors=None):
         if not query.strip() or self.vectors is None:
             return []
-
-        query_vector = self.vectorizer.transform([query])
-        similarities = cosine_similarity(query_vector, self.vectors)[0]
-
-        requested_model_terms = set(
-            self._normalize(business_model).split()
-        ) - {"and", "or", "the", "model"}
-
-        scored: List[Tuple[float, int, float]] = []
-
+        query_terms = set(topic_terms(query))
+        if not query_terms:
+            return []
+        anchors = query_terms if anchors is None else anchors
+        if not anchors:
+            return []
+        similarities = cosine_similarity(self.vectorizer.transform([query]), self.vectors)[0]
+        scored = []
         for index, similarity in enumerate(similarities):
-            base_similarity = float(similarity)
             doc = self.documents[index]
-            doc_industry = self._document_industry(doc)
-            # Category metadata is itself relevant supporting context even when
-            # the founder uses vocabulary absent from the short CSV description.
-            same_industry = bool(industry and doc_industry and self._same_industry(industry, doc_industry))
-            if base_similarity < min_similarity and not same_industry:
+            category = doc.get('industry') or self._profile_industry(doc.get('sector', ''))
+            if industry and category and canonical_industry(category) in GROUPS and not self._same_industry(industry, category):
                 continue
-
-            # Never mix records with an explicitly different industry.
-            if (
-                industry
-                and doc_industry
-                and not self._same_industry(industry, doc_industry)
-            ):
+            if segment in {'B2B', 'B2C'} and doc.get('market_type') in {'B2B', 'B2C'} and doc['market_type'] != segment:
                 continue
-
-            score = base_similarity
-
-            if (
-                industry
-                and doc_industry
-                and self._same_industry(industry, doc_industry)
-            ):
-                score += 0.05
-
-            # Apply the business-model boost only to business-model records.
-            if doc.get("type") == "business_model" and requested_model_terms:
-                model_label = self._normalize(
-                    doc.get("business_model") or doc.get("text", "")
-                )
-                if requested_model_terms.intersection(model_label.split()):
-                    score += 0.05
-
-            scored.append((score, index, base_similarity))
-
-        scored.sort(key=lambda item: item[0], reverse=True)
-
-        results = []
-        for score, index, base_similarity in scored[:top_k]:
+            # Revenue-model context is returned separately, not repeated as evidence.
+            if doc['type'] == 'business_model':
+                continue
+            doc_terms = set(topic_terms(doc['text']))
+            matched = sorted(query_terms.intersection(doc_terms))
+            anchor_matches = anchors.intersection(doc_terms)
+            if not anchor_matches or (doc['type'] == 'startup' and (len(anchor_matches) < 3 or float(similarity) < 0.14)):
+                continue
+            if float(similarity) < min_similarity or not matched:
+                continue
+            if len(matched) < 2 and float(similarity) < 0.20:
+                continue
+            score = float(similarity) + min(len(matched), 6) * 0.015
+            scored.append((score, index, matched, float(similarity)))
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        results, seen, counts = [], set(), Counter()
+        for _, index, matched, similarity in scored:
             doc = self.documents[index]
-
-            results.append({
-                "type": doc.get("type", "unknown"),
-                "text": doc["text"],
-                "similarity": round(base_similarity, 4),
-                # Ranking score, not a probability or a calibrated confidence.
-                "relevance_score": round(min(score, 1.0) * 100, 1),
-            })
-
+            fingerprint = self._normalize(doc['text'])
+            if fingerprint in seen or counts[doc['type']] >= (1 if doc['type'] == 'market' else 2):
+                continue
+            seen.add(fingerprint)
+            counts[doc['type']] += 1
+            record = {key: value for key, value in doc.items() if key in {
+                'type', 'title', 'source', 'record_id', 'evidence_type', 'industry',
+                'sector', 'category', 'competitor_type', 'description',
+            }}
+            record['text'] = self._snippet(doc['text'], anchors)
+            results.append({**record, 'similarity': round(similarity, 4), 'matched_terms': matched[:8],
+                            'match_reason': 'Shared topic terms: ' + ', '.join(matched[:6])})
+            if len(results) >= top_k:
+                break
         return results
 
-    def search(self, query: str, top_k: int = 5) -> List[Dict[str, Any]]:
-        return self._rank(query, top_k=top_k)
+    @staticmethod
+    def _snippet(text, anchors, limit=700):
+        text = " ".join(str(text).split())
+        if len(text) <= limit:
+            return text
+        sentences = re.split(r"(?<=[.!?])\s+", text)
+        ranked = sorted(enumerate(sentences), key=lambda item: (-len(anchors.intersection(topic_terms(item[1]))), item[0]))
+        selected = sorted(ranked[:2])
+        excerpt = " … ".join(sentence for _, sentence in selected)
+        return excerpt if len(excerpt) <= limit else excerpt[:limit].rsplit(" ", 1)[0] + "…"
 
-    def search_with_context(
-        self,
-        query: str,
-        top_k: int = 5,
-        industry: Optional[str] = None,
-        business_model: Optional[str] = None,
-    ) -> List[Dict[str, Any]]:
-        return self._rank(
-            query=query,
-            top_k=top_k,
-            industry=industry,
-            business_model=business_model,
-            min_similarity=self.MIN_SIMILARITY,
-        )
+    def search(self, query, top_k=5):
+        return self._rank(query, max(1, min(top_k, 10)))
 
-    TYPE_LABELS = {
-        "market": "Market Insight",
-        "competitor": "Competitor Insight",
-        "business_model": "Business Model Insight",
-        "startup": "Startup Example",
-        "customer_persona": "Customer Persona Hypothesis",
-        "mvp_roadmap": "MVP Roadmap Template",
-        "launch_strategy": "Launch Strategy Template",
-    }
+    def search_with_context(self, query, top_k=5, industry=None, business_model=None, segment=None):
+        return self._rank(query, max(1, min(top_k, 10)), industry, business_model, self.MIN_SIMILARITY, segment)
 
-    def build_insights(
-        self,
-        retrieved: List[Dict[str, Any]],
-        limit: int = 5,
-    ) -> List[Dict[str, Any]]:
-        return [
-            {
-                "source": self.TYPE_LABELS.get(
-                    item.get("type", ""),
-                    "Knowledge Base",
-                ),
-                "type": item.get("type"),
-                "text": item.get("text"),
-                "similarity": item.get("similarity"),
-                "relevance_score": item.get("relevance_score"),
-            }
-            for item in retrieved[:limit]
-        ]
+    def search_startup(self, startup, segment=None, top_k=4):
+        # Exclude founder name, geography, industry and form labels from relevance.
+        query = ' '.join(str(startup.get(field) or '') for field in
+                         ('idea', 'problem', 'problem', 'solution', 'solution', 'targetCustomer'))
+        anchors = set(topic_terms(str(startup.get('idea', '')) + ' ' + str(startup.get('problem', ''))))
+        return self._rank(query, top_k, startup.get('industry'), startup.get('businessModel'), self.MIN_SIMILARITY, segment, anchors)
+
+    def build_insights(self, retrieved, limit=4):
+        return [{**item, 'source_label': self.TYPE_LABELS.get(item['type'], 'Reference record')}
+                for item in retrieved[:limit]]

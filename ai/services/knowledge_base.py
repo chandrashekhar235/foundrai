@@ -71,11 +71,12 @@ class KnowledgeBase:
                 f"Neither {original_name} nor {expanded_name} exists."
             )
 
-        return pd.concat(
-            frames,
-            ignore_index=True,
-            sort=False,
-        )
+        combined = pd.concat(frames, ignore_index=True, sort=False)
+        if "data_origin" in combined.columns:
+            # Expanded rows are explicitly synthetic/illustrative. They are not
+            # relevant research and must not leak through summary endpoints.
+            combined = combined[combined["data_origin"].isna() | combined["data_origin"].astype(str).str.strip().eq("")]
+        return combined.drop_duplicates().reset_index(drop=True)
 
     @staticmethod
     def _load_optional_csv(filename):
@@ -155,93 +156,38 @@ class KnowledgeBase:
 
 
     def get_all_knowledge(self):
+        """Index reference records with provenance; exclude generated filler."""
         knowledge = []
-
-        # Market knowledge.
-        for _, row in self.market_data.iterrows():
-            knowledge.append({
-                "type": "market",
-                "text": (
-                    f"{row.get('industry', '')} "
-                    f"({row.get('market_type', '')}) — "
-                    f"{row.get('description', '')}. "
-                    f"Target customers: "
-                    f"{row.get('target_customers', '')}. "
-                    f"Common problems: "
-                    f"{row.get('common_problems', '')}. "
-                    f"Common business models: "
-                    f"{row.get('common_business_models', '')}."
-                ),
-            })
-
-        # Competitor knowledge.
-        for _, row in self.competitor_data.iterrows():
-            knowledge.append({
-                "type": "competitor",
-                "text": (
-                    f"{row.get('category', '')} "
-                    f"({row.get('industry', '')} industry) — "
-                    f"{row.get('competitor_type', '')}. "
-                    f"{row.get('description', '')}. "
-                    f"Strength: {row.get('common_strength', '')}. "
-                    f"Weakness: {row.get('common_weakness', '')}."
-                ),
-            })
-
-        # Business model knowledge.
-        for _, row in self.business_models.iterrows():
-            knowledge.append({
-                "type": "business_model",
-                "text": (
-                    f"Business model: "
-                    f"{row.get('business_model', '')} — "
-                    f"{row.get('description', '')}. "
-                    f"Common in: {row.get('common_industries', '')}. "
-                    f"Advantages: {row.get('advantages', '')}. "
-                    f"Challenges: {row.get('challenges', '')}."
-                ),
-            })
-
-        # Indian startup examples.
-        for startup in self.startup_knowledge:
-            knowledge.append({
-                "type": "startup",
-                "text": startup.get("text", ""),
-                "name": startup.get("name", ""),
-                "sector": startup.get("sector", ""),
-                "location": startup.get("location", ""),
-                "incubation_center": startup.get(
-                    "incubation_center", ""
-                ),
-                "profile": startup.get("profile", ""),
-            })
-
-        # Customer persona hypotheses.
-        for _, row in self.customer_personas.iterrows():
-            knowledge.append({
-                "type": "customer_persona",
-                "text": self._row_to_text(row),
-            })
-
-        # MVP roadmap templates.
-        for _, row in self.mvp_roadmap_templates.iterrows():
-            knowledge.append({
-                "type": "mvp_roadmap",
-                "text": self._row_to_text(row),
-            })
-
-        # Launch strategy templates.
-        for _, row in self.launch_strategy_templates.iterrows():
-            knowledge.append({
-                "type": "launch_strategy",
-                "text": self._row_to_text(row),
-            })
-
-        return [
-            item
-            for item in knowledge
-            if item.get("text", "").strip()
+        datasets = [
+            (self.market_data, "market", "market_data.csv", "description"),
+            (self.competitor_data, "competitor", "competitor_data.csv", "category"),
+            (self.business_models, "business_model", "business_models.csv", "business_model"),
         ]
+        for frame, kind, filename, title_field in datasets:
+            for index, row in frame.iterrows():
+                origin = row.get("data_origin")
+                if pd.notna(origin) and str(origin).strip():
+                    # Expanded files contain random personas and archetypes, not research.
+                    continue
+                record = {key: str(value).strip() for key, value in row.items()
+                          if pd.notna(value) and str(value).strip()}
+                knowledge.append({
+                    **record, "type": kind,
+                    "title": record.get(title_field, kind),
+                    "text": self._row_to_text(row.drop(labels=["data_origin"], errors="ignore")),
+                    "source": f"ai/data/{filename}",
+                    "record_id": f"{kind}-{index}",
+                    "evidence_type": "reference_category" if kind == "competitor" else "reference_context",
+                })
+        for index, startup in enumerate(self.startup_knowledge):
+            if not str(startup.get("profile", "")).strip():
+                continue
+            knowledge.append({
+                **startup, "type": "startup", "title": startup.get("name", "Startup profile"),
+                "text": startup["profile"], "source": "ai/data/startup_knowledge.json",
+                "record_id": f"startup-{index}", "evidence_type": "unverified_profile",
+            })
+        return knowledge
 
     @staticmethod
     def _row_to_text(row):

@@ -604,6 +604,9 @@
     color: #111 !important;
     box-shadow: none !important;
   }
+  .report-disclosure > :not(summary) {
+    display: block !important;
+  }
   article {
     break-inside: avoid;
   }
