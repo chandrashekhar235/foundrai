@@ -18,6 +18,14 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
         ],
       },
+      // Google Identity Services needs the public site origin as its referrer.
+      // Keep the default policy elsewhere; only the two OAuth entry pages differ.
+      ...["/login", "/signup"].map((source) => ({
+        source,
+        headers: [
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      })),
     ];
   },
 };
