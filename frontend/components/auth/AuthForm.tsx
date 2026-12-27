@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -16,6 +16,16 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
     confirmPassword: "",
     rememberMe: false,
   });
+  // Client navigation keeps the policy of the original document. Apply this
+  // only while an OAuth entry form is mounted, before Google's passive effects.
+  useLayoutEffect(() => {
+    if (!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) return;
+    const policy = document.createElement("meta");
+    policy.name = "referrer";
+    policy.content = "strict-origin-when-cross-origin";
+    document.head.appendChild(policy);
+    return () => policy.remove();
+  }, []);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
